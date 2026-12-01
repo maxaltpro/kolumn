@@ -584,6 +584,21 @@ private Q_SLOTS:
                 if (!w->isVisible() || w->windowTitle() != i18nc("@title:window", "Save Changes")) {
                     continue;
                 }
+                if (qEnvironmentVariableIsSet("SAVE_DIALOG_SCREENSHOT")) {
+                    w->grab().save(qEnvironmentVariable("SAVE_DIALOG_SCREENSHOT"));
+                }
+                // Save is pre-selected (as in Excel); Don't Save carries the red trash can.
+                for (auto *b : w->findChildren<QPushButton *>()) {
+                    const QString text = b->text().remove(u'&');
+                    if (text == KStandardGuiItem::save().text().remove(u'&')) {
+                        QVERIFY(b->isDefault());
+                    } else if (text == KStandardGuiItem::dontSave().text().remove(u'&')) {
+                        QCOMPARE(b->icon().name(), QStringLiteral("edit-delete"));
+                        QVERIFY(!b->isDefault());
+                    } else {
+                        QVERIFY(!b->isDefault());
+                    }
+                }
                 for (auto *button : w->findChildren<QPushButton *>()) {
                     if (button->text().remove(u'&') == KStandardGuiItem::dontSave().text().remove(u'&')) {
                         answered = true;

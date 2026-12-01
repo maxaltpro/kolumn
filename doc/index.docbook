@@ -16,7 +16,7 @@
 </authorgroup>
 <legalnotice>&FDLNotice;</legalnotice>
 <date>2026-12-01</date>
-<releaseinfo>0.1.8</releaseinfo>
+<releaseinfo>0.1.9</releaseinfo>
 <abstract>
 <para>&kolumn; is a spreadsheet application for &plasma;. It reads and writes Excel workbooks (.xlsx) and OpenDocument spreadsheets (.ods).</para>
 </abstract>

@@ -27,6 +27,7 @@
 #include <KConfigGroup>
 #include <KFontAction>
 #include <KFontSizeAction>
+#include <KGuiItem>
 #include <KLocalizedString>
 #include <KMessageBox>
 #include <KMessageWidget>
@@ -38,6 +39,8 @@
 
 #include <QApplication>
 #include <QComboBox>
+#include <QDialog>
+#include <QDialogButtonBox>
 #include <QDir>
 #include <QDockWidget>
 #include <QDragEnterEvent>
@@ -51,6 +54,7 @@
 #include <QMimeData>
 #include <QPrintDialog>
 #include <QPrinter>
+#include <QPushButton>
 #include <QScrollBar>
 #include <QStackedWidget>
 #include <QStandardPaths>
@@ -831,16 +835,31 @@ bool MainWindow::queryClose()
         removeAutoRecover();
         return true;
     }
-    // Excel's wording: "Want to save your changes to Book1?"
-    const auto answer = KMessageBox::warningTwoActionsCancel(this,
-                                                             i18n("Do you want to save your changes to \"%1\"?", m_document->displayName()),
-                                                             i18nc("@title:window", "Save Changes"),
-                                                             KStandardGuiItem::save(),
-                                                             KStandardGuiItem::dontSave());
-    if (answer == KMessageBox::PrimaryAction) {
+    // Excel's question, with Save pre-selected as in Excel, and the destructive choice
+    // marked with the red trash can Dolphin uses for deleting permanently.
+    auto *dialog = new QDialog(this);
+    dialog->setWindowTitle(i18nc("@title:window", "Save Changes"));
+    auto *buttons = new QDialogButtonBox(dialog);
+    QPushButton *save = buttons->addButton(QDialogButtonBox::Save);
+    KGuiItem::assign(save, KStandardGuiItem::save());
+    KGuiItem dontSave = KStandardGuiItem::dontSave();
+    dontSave.setIcon(QIcon::fromTheme(QStringLiteral("edit-delete")));
+    KGuiItem::assign(buttons->addButton(QDialogButtonBox::Discard), dontSave);
+    KGuiItem::assign(buttons->addButton(QDialogButtonBox::Cancel), KStandardGuiItem::cancel());
+    save->setDefault(true);
+    save->setFocus();
+    const auto answer = KMessageBox::createKMessageBox(dialog,
+                                                       buttons,
+                                                       QMessageBox::Warning,
+                                                       i18n("Do you want to save your changes to \"%1\"?", m_document->displayName()),
+                                                       {},
+                                                       QString(),
+                                                       nullptr,
+                                                       KMessageBox::Notify);
+    if (answer == QDialogButtonBox::Save) {
         return fileSave() && !m_document->isModified();
     }
-    if (answer == KMessageBox::SecondaryAction) {
+    if (answer == QDialogButtonBox::Discard) {
         removeAutoRecover();
         return true;
     }
