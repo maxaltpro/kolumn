@@ -67,7 +67,7 @@ void drawBorder(QPainter *p, const QLineF &line, const CellBorder &border, const
 
 QColor gridColor(const QPalette &palette)
 {
-    // Excel's grid is a faint grey; derive it from the scheme so dark themes work.
+    // Microsoft Excel's grid is a faint grey; derive it from the scheme so dark themes work.
     return KColorUtils::mix(palette.color(QPalette::Base), palette.color(QPalette::Text), 0.16);
 }
 
@@ -206,7 +206,7 @@ void paint(QPainter *p, const QRectF &rect, const Options &o)
             }
             p->drawText(textRect, int(Qt::AlignHCenter | Qt::AlignTop), stacked.trimmed());
         } else if (o.valueType == Value::Type::Number && !multiLine && fm.horizontalAdvance(text) > textRect.width() + 0.5) {
-            // Numbers never spill into neighbours: Excel shows "####".
+            // Numbers never spill into neighbours: Microsoft Excel shows "####".
             const double hashWidth = fm.horizontalAdvance(u'#');
             const int count = std::max(1, int(textRect.width() / std::max(1.0, hashWidth)));
             p->drawText(textRect, flags, QString(count, u'#'));

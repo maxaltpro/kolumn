@@ -86,7 +86,7 @@ QString quoteLiteral(const QString &text)
     if (text.isEmpty()) {
         return QString();
     }
-    // Characters that Excel shows literally without quotes.
+    // Characters that Microsoft Excel shows literally without quotes.
     static const QString plain = QStringLiteral(" -+/():$,.!^&'~{}<>=");
     bool simple = true;
     for (QChar ch : text) {
@@ -271,7 +271,7 @@ QString OdsReader::numberFormatCode(const QString &dataStyleName, int depth) con
         return style.code;
     }
     // ODF: the style's own content applies when no map condition matches.
-    // Excel: "positive;negative;zero;text".
+    // Microsoft Excel: "positive;negative;zero;text".
     QString positive;
     QString negative;
     for (const auto &map : style.maps) {
@@ -449,7 +449,7 @@ int OdsReader::styleIdFor(const QString &cellStyleName)
         f.rotation = std::clamp(angle, -90, 90);
     }
     if (!value("margin-left").isEmpty()) {
-        // Excel indents in steps of ~3 character widths (≈ 9 pt).
+        // Microsoft Excel indents in steps of ~3 character widths (≈ 9 pt).
         f.indent = int(std::round(lengthToPoints(value("margin-left")) / 9.0));
     }
 

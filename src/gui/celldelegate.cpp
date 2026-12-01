@@ -124,7 +124,7 @@ void CellDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, 
     const QVariant foreground = index.data(Qt::ForegroundRole);
     if (foreground.isValid()) {
         o.textColor = foreground.value<QColor>();
-        // Excel draws cells on white. On a dark colour scheme, explicit text colours
+        // Microsoft Excel draws cells on white. On a dark colour scheme, explicit text colours
         // chosen for white paper (navy, black) are flipped in lightness when they
         // would be unreadable, like Office's dark mode does.
         const QColor base = option.palette.color(QPalette::Base);
@@ -176,7 +176,7 @@ void CellDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, 
         CellPainter::paint(painter, option.rect, o);
     }
 
-    // Selection: a translucent wash, except for the active cell (as in Excel).
+    // Selection: a translucent wash, except for the active cell (as in Microsoft Excel).
     if ((option.state & QStyle::State_Selected) && index != m_view->currentIndex()) {
         QColor wash = m_view->selectionColor();
         wash.setAlphaF(0.22f);
@@ -209,7 +209,7 @@ QWidget *CellDelegate::createEditor(QWidget *parent, const QStyleOptionViewItem 
     editor->setFont(font);
     editor->setEnterMode(m_replace);
     m_view->registerEditor(editor);
-    // The editor grows to the right as the text gets longer, like Excel's.
+    // The editor grows to the right as the text gets longer, like Microsoft Excel's.
     connect(editor, &QLineEdit::textChanged, editor, [editor, this](const QString &text) {
         const int needed = editor->fontMetrics().horizontalAdvance(text) + 12;
         const int maxWidth = m_view->viewport()->width() - editor->x();

@@ -17,7 +17,7 @@ class Workbook;
 class Sheet;
 
 /**
- * Excel's status bar: cell mode, circular-reference and accessibility
+ * Microsoft Excel's status bar: cell mode, circular-reference and accessibility
  * indicators, selection statistics and the zoom slider.
  */
 class StatusBar : public QStatusBar

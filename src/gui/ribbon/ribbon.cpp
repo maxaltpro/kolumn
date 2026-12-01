@@ -157,7 +157,7 @@ Ribbon::Ribbon(QWidget *parent)
     m_tabs->setUsesScrollButtons(true);
     m_tabs->installEventFilter(this);
 
-    // File is a real tab, so it looks exactly like the others (as in Excel), set apart
+    // File is a real tab, so it looks exactly like the others (as in Microsoft Excel), set apart
     // from Home by a separator in a gap after it (see RibbonTabBar). It opens the File
     // view and never becomes the current tab.
     m_tabs->addTab(i18nc("@action:button ribbon file tab", "&File"));

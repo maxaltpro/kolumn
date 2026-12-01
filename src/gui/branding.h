@@ -14,7 +14,7 @@
  * Where Office applications show their brand colour (the File view's
  * sidebar), Kolumn stays in the colour scheme: a gentle accent normally, and
  * the full accent green only with Kolumn's Malachite scheme, matching its
- * green title bar like Excel's Colorful theme.
+ * green title bar like Microsoft Excel's Colorful theme.
  * Kolumn has no colours of its own outside its icon and Malachite.
  */
 namespace Branding

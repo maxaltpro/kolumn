@@ -352,7 +352,7 @@ CellRange paste(Workbook *workbook,
                         cell.value = source.value;
                         cell.formula = source.formula;
                         if (!cell.formula.isEmpty() && !isCut) {
-                            // Relative references move with the paste, as in Excel.
+                            // Relative references move with the paste, as in Microsoft Excel.
                             cell.formula = Formula::translate(cell.formula, tr - (top + r), tc - (left + c));
                         }
                     }

@@ -37,7 +37,7 @@ private:
 /**
  * The Office-style ribbon: a File button, a row of tabs and a stack of pages.
  *
- * The tab labels carry mnemonics matching Excel's key tips (Alt+H Home,
+ * The tab labels carry mnemonics matching Microsoft Excel's key tips (Alt+H Home,
  * Alt+N Insert, Alt+P Page Layout, Alt+M Formulas, Alt+A Data, Alt+R Review,
  * Alt+W View). The ribbon can be collapsed to its tabs (Ctrl+F1 or double-
  * clicking a tab); a collapsed ribbon shows a page temporarily when a tab is

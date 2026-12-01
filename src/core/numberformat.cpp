@@ -324,7 +324,7 @@ Section parseSection(const QString &s)
 QString generalNumber(double v, const QLocale &locale)
 {
     QString s = Value::numberToString(v);
-    // Excel's General format shows at most ~11 significant characters in a default-width cell.
+    // Microsoft Excel's General format shows at most ~11 significant characters in a default-width cell.
     const double a = std::fabs(v);
     if (a != 0.0 && (a >= 1e11 || a < 1e-9)) {
         s = QString::number(v, 'E', 5);
@@ -740,7 +740,7 @@ QString formatDateSection(double serial, const Section &section, const QLocale &
         day = 29;
         dayOfWeek = 3;
     } else if (!date1904 && dayNumber == 0) {
-        // Excel shows serial 0 as "1900-01-00".
+        // Microsoft Excel shows serial 0 as "1900-01-00".
         year = 1900;
         month = 1;
         day = 0;
@@ -1216,7 +1216,7 @@ QString fromQtDateFormat(const QString &qtFormat)
 QString shortDateCode(const QLocale &locale)
 {
     QString code = fromQtDateFormat(locale.dateFormat(QLocale::ShortFormat));
-    // Prefer four-digit years like Excel.
+    // Prefer four-digit years like Microsoft Excel.
     if (!code.contains(QLatin1String("yyy"))) {
         code.replace(QLatin1String("yy"), QLatin1String("yyyy"));
     }

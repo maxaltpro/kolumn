@@ -48,7 +48,7 @@ class StatusBar;
 
 /**
  * A Kolumn window, showing one workbook (one document per window, as in
- * Excel).
+ * Microsoft Excel).
  */
 class MainWindow : public KMainWindow
 {
@@ -67,7 +67,7 @@ public:
     void newDocument();
     /// Opens @p url here if this window holds an untouched new workbook, otherwise in a new window.
     void openUrl(const QUrl &url);
-    /// Shows the File ▸ Home page (Excel's start screen).
+    /// Shows the File ▸ Home page (Microsoft Excel's start screen).
     void showStartScreen();
     /// Offers to recover workbooks saved by AutoRecover before a crash.
     void offerRecovery();

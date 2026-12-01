@@ -167,7 +167,7 @@ void FrozenView::closeEditor(QWidget *editor, QAbstractItemDelegate::EndEditHint
 
 void FrozenView::wheelEvent(QWheelEvent *event)
 {
-    // Wheel over a frozen area scrolls the sheet, as in Excel.
+    // Wheel over a frozen area scrolls the sheet, as in Microsoft Excel.
     QApplication::sendEvent(m_main->viewport(), event);
 }
 
@@ -176,7 +176,7 @@ void FrozenView::paintEvent(QPaintEvent *event)
     QPaintEvent cells(CellPainter::repaintRegion(event->region(), viewport()->rect()));
     QTableView::paintEvent(&cells);
     QPainter p(viewport());
-    // Excel's divider between the frozen and the scrolling part: halfway between
+    // Microsoft Excel's divider between the frozen and the scrolling part: halfway between
     // the scheme's view background and text, clearly stronger than the gridlines.
     p.setPen(QPen(KColorUtils::mix(palette().color(QPalette::Base), palette().color(QPalette::Text), 0.5), 1));
     const QRect area = viewport()->rect();

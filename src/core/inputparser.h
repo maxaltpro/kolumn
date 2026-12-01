@@ -12,7 +12,7 @@
 #include <QString>
 
 /**
- * Interprets text typed into a cell the way Excel does: formulas, numbers
+ * Interprets text typed into a cell the way Microsoft Excel does: formulas, numbers
  * (using the desktop locale's separators), percentages, currency amounts,
  * dates, times, booleans, error literals, and apostrophe-prefixed text.
  */

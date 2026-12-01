@@ -457,7 +457,7 @@ QByteArray XlsxWriter::stylesPart()
 
     x.writeStartElement(QStringLiteral("fills"));
     x.writeAttribute(QStringLiteral("count"), QString::number(fills.size() + 2));
-    // The first two fills are reserved by Excel.
+    // The first two fills are reserved by Microsoft Excel.
     x.writeStartElement(QStringLiteral("fill"));
     x.writeEmptyElement(QStringLiteral("patternFill"));
     x.writeAttribute(QStringLiteral("patternType"), QStringLiteral("none"));

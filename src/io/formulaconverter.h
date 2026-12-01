@@ -9,13 +9,13 @@
 #include <QString>
 
 /**
- * Translates formulas between the internal syntax (Excel A1 syntax, English
+ * Translates formulas between the internal syntax (Microsoft Excel A1 syntax, English
  * function names, "," separators) and the syntaxes stored in files.
  */
 namespace FormulaConverter
 {
 
-/// OOXML stores formulas in Excel syntax with "_xlfn." prefixes for newer functions.
+/// OOXML stores formulas in Microsoft Excel syntax with "_xlfn." prefixes for newer functions.
 QString fromOoxml(const QString &formula);
 QString toOoxml(const QString &formula);
 

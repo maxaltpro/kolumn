@@ -109,7 +109,7 @@ void SheetPrinter::print(QPrinter *printer) const
     const QLocale locale;
 
     bool first = true;
-    // Excel's default page order: down, then over.
+    // Microsoft Excel's default page order: down, then over.
     for (const auto &columns : p.columnBands) {
         for (const auto &rows : p.rowBands) {
             if (!first) {

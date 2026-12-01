@@ -25,7 +25,7 @@ using namespace XmlHelpers;
 namespace
 {
 
-// Excel's maximum digit width for the default font (Calibri/Aptos 11) at 96 DPI.
+// Microsoft Excel's maximum digit width for the default font (Calibri/Aptos 11) at 96 DPI.
 constexpr double MaxDigitWidth = 7.0;
 
 const QRgb s_indexedPalette[] = {
@@ -128,7 +128,7 @@ double XlsxReader::columnWidthToPoints(double characters)
 
 double XlsxReader::pointsToColumnWidth(double points)
 {
-    // Inverse of columnWidthToPoints(), rounded to 1/256 character like Excel stores it.
+    // Inverse of columnWidthToPoints(), rounded to 1/256 character like Microsoft Excel stores it.
     const double pixels = std::round(points / 0.75);
     return std::round(pixels / MaxDigitWidth * 256.0) / 256.0;
 }

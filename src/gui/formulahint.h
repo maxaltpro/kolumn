@@ -12,7 +12,7 @@ class QLineEdit;
 
 /**
  * Shows the syntax of the function surrounding the cursor while a formula is
- * typed, with the current argument in bold (like Excel's ScreenTips).
+ * typed, with the current argument in bold (like Microsoft Excel's ScreenTips).
  */
 namespace FormulaHint
 {

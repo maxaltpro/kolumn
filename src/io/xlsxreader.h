@@ -28,9 +28,9 @@ class XlsxReader
 public:
     DocumentIO::Result read(QIODevice *device, Workbook *workbook);
 
-    /// Excel column width (characters) → points.
+    /// Microsoft Excel column width (characters) → points.
     static double columnWidthToPoints(double characters);
-    /// Points → Excel column width (characters).
+    /// Points → Microsoft Excel column width (characters).
     static double pointsToColumnWidth(double points);
 
 private:

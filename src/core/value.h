@@ -11,7 +11,7 @@
 /**
  * The value held by a cell, or produced by evaluating a formula.
  *
- * Mirrors the value model shared by Excel and OpenFormula: empty, number,
+ * Mirrors the value model shared by Microsoft Excel and OpenFormula: empty, number,
  * text, boolean or error. Dates and times are numbers (serial day counts);
  * their date-ness is purely a matter of the cell's number format.
  */

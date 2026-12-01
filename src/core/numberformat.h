@@ -13,7 +13,7 @@
 #include <QString>
 
 /**
- * Renders values through Excel-compatible number format codes such as
+ * Renders values through Microsoft Excel-compatible number format codes such as
  * "#,##0.00", "0%", "yyyy-mm-dd", "[Red]-0.00" or "@".
  *
  * Separators, month and day names are taken from the given locale, which the
@@ -66,12 +66,12 @@ QString scientificCode(int decimals = 2);
 QString fractionCode();
 QString textCode();
 
-/// Excel's built-in numFmtId table (ids 0–49); returns an empty string for unknown ids.
+/// Microsoft Excel's built-in numFmtId table (ids 0–49); returns an empty string for unknown ids.
 QString builtinCode(int id);
 /// Reverse lookup; -1 if the code is not built in.
 int builtinId(const QString &code);
 
-/// Converts a Qt date format ("dd.MM.yyyy") into an Excel code ("dd.mm.yyyy").
+/// Converts a Qt date format ("dd.MM.yyyy") into an Microsoft Excel code ("dd.mm.yyyy").
 QString fromQtDateFormat(const QString &qtFormat);
 
 } // namespace NumberFormat

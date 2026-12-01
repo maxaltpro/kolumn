@@ -15,7 +15,7 @@ class Sheet;
 
 /**
  * Writes Office Open XML spreadsheet packages (.xlsx), transitional
- * conformance, as produced by Excel 2007 and later.
+ * conformance, as produced by Microsoft Excel 2007 and later.
  */
 class XlsxWriter
 {

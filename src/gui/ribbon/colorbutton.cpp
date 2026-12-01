@@ -21,7 +21,7 @@
 namespace
 {
 
-// The "Office" theme palette and standard colours as shown in Excel's colour pickers,
+// The "Office" theme palette and standard colours as shown in Microsoft Excel's colour pickers,
 // so documents look the same when exchanged.
 const QRgb s_themeColors[] = {0xFFFFFF, 0x000000, 0xE7E6E6, 0x44546A, 0x4472C4, 0xED7D31, 0xA5A5A5, 0xFFC000, 0x5B9BD5, 0x70AD47};
 const QRgb s_standardColors[] = {0xC00000, 0xFF0000, 0xFFC000, 0xFFFF00, 0x92D050, 0x00B050, 0x00B0F0, 0x0070C0, 0x002060, 0x7030A0};

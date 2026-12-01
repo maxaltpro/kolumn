@@ -16,7 +16,7 @@ namespace Formula
 {
 
 /**
- * A lexical token of a formula in Excel (A1) syntax.
+ * A lexical token of a formula in Microsoft Excel (A1) syntax.
  *
  * Tokens keep enough information to be serialised back losslessly, which is
  * what reference rewriting (copy/paste, row insertion, sheet renaming) and
@@ -69,7 +69,7 @@ struct Token {
     /// The referenced area (whole rows/columns are expanded to the grid limits).
     CellRange range() const;
 
-    /// Serialises this token back to Excel syntax.
+    /// Serialises this token back to Microsoft Excel syntax.
     QString toString() const;
 };
 

@@ -14,7 +14,7 @@
  * The stored content of one cell.
  *
  * A cell holds either a constant (in @c value) or a formula, in which case
- * @c value caches the most recent result. Formulas are stored in Excel A1
+ * @c value caches the most recent result. Formulas are stored in Microsoft Excel A1
  * syntax with English function names and without the leading "=".
  */
 struct Cell {
@@ -31,13 +31,13 @@ struct Cell {
      * instead of Kolumn's own result when Kolumn cannot evaluate the formula
      * (unknown function, unsupported syntax, undefined name → #NAME?) and
      * always for array formulas, so opening and saving never destroys values
-     * computed by Excel or LibreOffice. Editing the cell discards it.
+     * computed by Microsoft Excel or LibreOffice. Editing the cell discards it.
      */
     Value fileValue;
     bool hasFileValue = false;
     bool preferFileValue = false; ///< array formulas: Kolumn evaluates them as ordinary formulas
     /// For array formulas from a file: the range the array covers, written back on save
-    /// so Excel/LibreOffice keep evaluating it as an array formula.
+    /// so Microsoft Excel/LibreOffice keep evaluating it as an array formula.
     CellRange arrayRange;
     /// An array formula whose inputs changed: Kolumn cannot evaluate it, so it shows #VALUE!.
     bool arrayInvalidated = false;

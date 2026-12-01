@@ -586,7 +586,7 @@ private Q_SLOTS:
         QTest::qWait(300);
         QCOMPARE(sidebar->viewport()->grab(gapRect).toImage(), away);
 
-        // The gap fills the sidebar, so Options sits at the bottom as in Excel.
+        // The gap fills the sidebar, so Options sits at the bottom as in Microsoft Excel.
         const QRect options = sidebar->visualItemRect(sidebar->item(sidebar->count() - 1));
         QCOMPARE(sidebar->item(sidebar->count() - 1)->text(), i18nc("@action backstage", "Options"));
         QVERIFY2(sidebar->viewport()->height() - options.bottom() <= 2, qPrintable(QString::number(sidebar->viewport()->height() - options.bottom())));
@@ -624,7 +624,7 @@ private Q_SLOTS:
                 if (qEnvironmentVariableIsSet("SAVE_DIALOG_SCREENSHOT")) {
                     w->grab().save(qEnvironmentVariable("SAVE_DIALOG_SCREENSHOT"));
                 }
-                // Save is pre-selected (as in Excel); Don't Save carries the red trash can.
+                // Save is pre-selected (as in Microsoft Excel); Don't Save carries the red trash can.
                 for (auto *b : w->findChildren<QPushButton *>()) {
                     const QString text = b->text().remove(u'&');
                     if (text == KStandardGuiItem::save().text().remove(u'&')) {
@@ -779,7 +779,7 @@ private Q_SLOTS:
         auto *visible = window->findChild<QScrollBar *>(QStringLiteral("sheetScrollBar"));
         const int fullWidth = view->horizontalHeader()->length();
 
-        // An empty sheet scrolls about a screenful, not to column XFD (as in Excel).
+        // An empty sheet scrolls about a screenful, not to column XFD (as in Microsoft Excel).
         QVERIFY(h->maximum() <= 2 * view->viewport()->width());
         QVERIFY(v->maximum() <= 2 * view->viewport()->height());
         QCOMPARE(visible->maximum(), h->maximum());
@@ -821,7 +821,7 @@ private Q_SLOTS:
 
     void selectAllButton()
     {
-        // Excel's Select All button where the headers meet: recognizable, and it selects the sheet.
+        // Microsoft Excel's Select All button where the headers meet: recognizable, and it selects the sheet.
         QAbstractButton *corner = nullptr;
         for (auto *b : m_view->findChildren<QAbstractButton *>(QString(), Qt::FindDirectChildrenOnly)) {
             corner = b;

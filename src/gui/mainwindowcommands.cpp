@@ -178,7 +178,7 @@ void MainWindow::applyBorders(const QString &mode, const CellBorder &line)
 
 void MainWindow::applyCellStyle(const QString &style)
 {
-    // Excel's built-in cell styles (colours from the default Office theme).
+    // Microsoft Excel's built-in cell styles (colours from the default Office theme).
     applyFormat(
         [style, this](CellFormat &f) {
             const QString numberFormat = f.numberFormat;
@@ -439,7 +439,7 @@ void MainWindow::autoFill(const CellRange &source, const CellRange &target)
             step = (cells.last()->value.asNumber() - cells.first()->value.asNumber()) / (length - 1);
             series = true;
         } else if (allNumbers && length == 1) {
-            // A single date continues by one day; a single plain number is copied (as in Excel).
+            // A single date continues by one day; a single plain number is copied (as in Microsoft Excel).
             const QString code = wb->format(cells.first()->styleId).numberFormat;
             if (NumberFormat::isDateTime(code)) {
                 step = 1;
@@ -528,7 +528,7 @@ void MainWindow::autoSum(const QString &function)
     };
 
     if (!range.isSingleCell()) {
-        // Totals below each selected column, as Excel does for a selected block of numbers.
+        // Totals below each selected column, as Microsoft Excel does for a selected block of numbers.
         QList<Workbook::CellChange> changes;
         for (int c = range.left; c <= range.right; ++c) {
             Cell cell;
@@ -564,7 +564,7 @@ void MainWindow::autoSum(const QString &function)
     m_view->startEditing(true, formula);
     if (CellEditor *editor = m_view->activeEditor()) {
         editor->setCursorPosition(int(formula.size()) - 1);
-        // Select the proposed range so typing or clicking replaces it, as in Excel.
+        // Select the proposed range so typing or clicking replaces it, as in Microsoft Excel.
         if (sumRange.isValid()) {
             editor->setSelection(int(function.size()) + 2, int(sumRange.toString().size()));
         }
@@ -640,7 +640,7 @@ void MainWindow::insertOrDeleteCellsDialog(bool insert)
 
 void MainWindow::insertSheet()
 {
-    // Shift+F11 inserts before the current sheet, like Excel.
+    // Shift+F11 inserts before the current sheet, like Microsoft Excel.
     Sheet *s = m_document->workbook()->insertSheet(m_document->workbook()->indexOf(m_sheet));
     setCurrentSheet(s);
 }
@@ -794,7 +794,7 @@ void MainWindow::columnWidthDialog()
 {
     const CellRange r = m_view->activeRange();
     bool ok = false;
-    // Excel measures column width in characters of the default font.
+    // Microsoft Excel measures column width in characters of the default font.
     const double current = std::round((m_sheet->columnWidth(r.left) / 0.75 - 5.0) / 7.0 * 100.0) / 100.0;
     const double width =
         QInputDialog::getDouble(this, i18nc("@title:window", "Column Width"), i18nc("@label:spinbox", "Column width:"), current, 0, 255, 2, &ok);
@@ -902,7 +902,7 @@ void MainWindow::mergeCells(int mode)
         wb->unmergeCells(m_sheet, r);
         return;
     }
-    // Warn when data other than the upper-left value would be lost, like Excel.
+    // Warn when data other than the upper-left value would be lost, like Microsoft Excel.
     int values = 0;
     m_sheet->forEachCellIn(r, [&](int, int, const Cell &cell) {
         values += cell.hasContent() ? 1 : 0;
@@ -1037,7 +1037,7 @@ void MainWindow::removeDuplicates()
                              i18nc("@title:window", "Remove Duplicates"));
 }
 
-// ---- Find & Replace (Excel-style dialog; see core/search.h) ----
+// ---- Find & Replace (Microsoft Excel-style dialog; see core/search.h) ----
 
 FindReplaceDialog *MainWindow::findDialog()
 {
@@ -1056,7 +1056,7 @@ FindReplaceDialog *MainWindow::findDialog()
         }
     });
     connect(m_findDialog, &FindReplaceDialog::replaceRequested, this, [this] {
-        // Replace the active cell if it matches, then move to the next match (Excel behaviour).
+        // Replace the active cell if it matches, then move to the next match (Microsoft Excel behaviour).
         const Search::Options options = m_findDialog->options();
         const CellPosition pos = activeCell();
         const Cell *cell = m_sheet->cell(pos);

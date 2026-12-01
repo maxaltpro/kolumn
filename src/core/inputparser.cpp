@@ -76,7 +76,7 @@ static bool parseDate(const QString &text, const QLocale &locale, QDate &date, Q
             d = QDate::fromString(text, c.qtFormat);
         }
         if (d.isValid()) {
-            // Two-digit years: Excel maps 00–29 to 2000–2029, 30–99 to 1930–1999.
+            // Two-digit years: Microsoft Excel maps 00–29 to 2000–2029, 30–99 to 1930–1999.
             if (!c.qtFormat.contains(QLatin1String("yyyy")) && d.year() < 1930) {
                 d = d.addYears(100);
             }

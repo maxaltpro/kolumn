@@ -423,7 +423,7 @@ Value fnSign(FunctionContext &ctx)
 double roundHalfAway(double x, int digits)
 {
     const double factor = std::pow(10.0, digits);
-    // Compensate for binary representation (e.g. 2.675 → 2.68 like Excel).
+    // Compensate for binary representation (e.g. 2.675 → 2.68 like Microsoft Excel).
     const double scaled = x * factor;
     const double rounded = std::round(scaled + (scaled >= 0 ? 1e-9 : -1e-9));
     return rounded / factor;
@@ -1314,7 +1314,7 @@ int lookupIndex(const Value &needle, int count, const std::function<Value(int)> 
         }
         return -1;
     }
-    // Approximate match: binary search like Excel.
+    // Approximate match: binary search like Microsoft Excel.
     int lo = 0;
     int hi = count - 1;
     int result = -1;

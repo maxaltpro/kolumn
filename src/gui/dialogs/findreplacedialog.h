@@ -20,7 +20,7 @@ class QTreeWidget;
 class QWidget;
 
 /**
- * Find and Replace (Ctrl+F / Ctrl+H), with Excel's tabs and options.
+ * Find and Replace (Ctrl+F / Ctrl+H), with Microsoft Excel's tabs and options.
  * Non-modal: the sheet stays usable while it is open.
  */
 class FindReplaceDialog : public QDialog

@@ -21,7 +21,7 @@ class QListWidget;
 class QSpinBox;
 
 /**
- * Format Cells (Ctrl+1) with Excel's tabs: Number, Alignment, Font, Border,
+ * Format Cells (Ctrl+1) with Microsoft Excel's tabs: Number, Alignment, Font, Border,
  * Fill and Protection.
  */
 class FormatCellsDialog : public KPageDialog

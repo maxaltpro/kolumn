@@ -147,7 +147,7 @@ public:
 
     /// Writes a batch of cells as a single undo step.
     void setCells(Sheet *sheet, const QList<CellChange> &changes, const QString &actionText);
-    /// Parses user input like Excel does and stores it in one cell.
+    /// Parses user input like Microsoft Excel does and stores it in one cell.
     void setCellInput(Sheet *sheet, int row, int column, const QString &input);
     /// Modifies the format of every cell in the ranges as a single undo step.
     void modifyFormat(Sheet *sheet, const QList<CellRange> &ranges, const std::function<void(CellFormat &)> &modifier, const QString &actionText);

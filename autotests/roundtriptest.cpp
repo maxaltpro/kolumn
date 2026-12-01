@@ -72,7 +72,7 @@ private:
         put(s, 6, 1, Value(), CellFormat(), QStringLiteral("IF(B4>1000,\"big\",\"small\")"));
         put(t, 0, 0, Value::number(21));
         {
-            // An array formula Excel computed: kept as an array formula with its cached result.
+            // An array formula Microsoft Excel computed: kept as an array formula with its cached result.
             Cell array;
             array.formula = QStringLiteral("SUM(B2:B3*{1,2})");
             array.value = array.fileValue = Value::number(1051.0);

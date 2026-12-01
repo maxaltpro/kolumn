@@ -168,7 +168,7 @@ Search::Options FindReplaceDialog::options() const
     o.matchCase = m_matchCase->isChecked();
     o.entireCell = m_entireCell->isChecked();
     o.byColumns = m_searchOrder->currentIndex() == 1;
-    // Replacing always works on what the user typed (formulas), as in Excel.
+    // Replacing always works on what the user typed (formulas), as in Microsoft Excel.
     o.inFormulas = m_tabs->currentIndex() == 1 || m_lookIn->currentIndex() == 0;
     o.wholeWorkbook = m_within->currentIndex() == 1;
     return o;

@@ -24,7 +24,7 @@
 struct PageSetup {
     QPageLayout::Orientation orientation = QPageLayout::Portrait;
     QString paperSize; ///< QPageSize key; empty = locale default
-    QMarginsF margins = QMarginsF(0.7, 0.75, 0.7, 0.75); ///< inches, Excel "Normal"
+    QMarginsF margins = QMarginsF(0.7, 0.75, 0.7, 0.75); ///< inches, Microsoft Excel "Normal"
     bool printGridlines = false;
     bool printHeadings = false;
     int scale = 100;
@@ -43,7 +43,7 @@ struct SheetData {
     QMap<int, double> rowHeights; ///< points, only non-default ones
     QSet<int> hiddenColumns;
     QSet<int> hiddenRows;
-    double defaultColumnWidth = 48.0; ///< points (≈ 8.43 characters, Excel's default)
+    double defaultColumnWidth = 48.0; ///< points (≈ 8.43 characters, Microsoft Excel's default)
     double defaultRowHeight = 15.0; ///< points
     QList<CellRange> merges;
     QColor tabColor;

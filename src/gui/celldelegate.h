@@ -12,7 +12,7 @@
 class SheetView;
 
 /**
- * The in-cell editor. Implements Excel's two editing modes:
+ * The in-cell editor. Implements Microsoft Excel's two editing modes:
  * "Enter" mode (typing started by a key press: arrow keys commit and move)
  * and "Edit" mode (F2 or double-click: arrow keys move the caret).
  */

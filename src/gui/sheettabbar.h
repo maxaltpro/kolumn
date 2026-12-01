@@ -14,7 +14,7 @@ class Workbook;
 class Sheet;
 
 /**
- * Tab bar showing the sheet tabs with their tab colours (Excel draws the
+ * Tab bar showing the sheet tabs with their tab colours (Microsoft Excel draws the
  * colour as an underline on the tab).
  */
 class SheetTabs : public QTabBar

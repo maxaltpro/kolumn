@@ -83,7 +83,7 @@ int main(int argc, char *argv[])
     parser.process(app);
     about.processCommandLine(&parser);
 
-    // One process for all windows, like Excel; launching again opens files here.
+    // One process for all windows, like Microsoft Excel; launching again opens files here.
     KDBusService service(KDBusService::Unique);
     QObject::connect(&service, &KDBusService::activateRequested, &app, [&parser](const QStringList &arguments, const QString &workingDirectory) {
         if (arguments.isEmpty()) {

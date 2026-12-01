@@ -18,7 +18,7 @@ namespace
 
 QRegularExpression compile(const Options &options)
 {
-    // Excel wildcards: * any run, ? one character, ~ escapes.
+    // Microsoft Excel wildcards: * any run, ? one character, ~ escapes.
     QString rx;
     const QString &p = options.pattern;
     for (qsizetype i = 0; i < p.size(); ++i) {
@@ -63,7 +63,7 @@ QList<Sheet *> sheetsInScope(Workbook *workbook, Sheet *current, const Options &
         sheets.append(current);
         return sheets;
     }
-    // Start at the current sheet, as Excel does.
+    // Start at the current sheet, as Microsoft Excel does.
     const int start = std::max(0, workbook->indexOf(current));
     for (int i = 0; i < workbook->sheetCount(); ++i) {
         sheets.append(workbook->sheet((start + i) % workbook->sheetCount()));

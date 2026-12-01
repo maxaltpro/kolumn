@@ -77,7 +77,7 @@ static const QHash<QString, QString> &odfFunctionNames()
     return names;
 }
 
-/// Converts the inside of an ODF bracketed reference ("Sheet1.A1:.B2") to Excel syntax.
+/// Converts the inside of an ODF bracketed reference ("Sheet1.A1:.B2") to Microsoft Excel syntax.
 static QString convertOdfReference(const QString &inner)
 {
     // Split on ':' outside quotes.

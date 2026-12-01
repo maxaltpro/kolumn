@@ -160,7 +160,7 @@ MainWindow::MainWindow(QWidget *parent)
     layout->addWidget(m_formulaBar);
     layout->addWidget(m_view, 1);
 
-    // The sheet row under the grid, as in Excel: tabs (at their full height) and "+" on the
+    // The sheet row under the grid, as in Microsoft Excel: tabs (at their full height) and "+" on the
     // left, the horizontal scroll bar taking the rest. The grid's own scroll bar stays the
     // single source of truth (frozen panes follow it); the visible one mirrors it.
     auto *sheetRow = new QWidget(m_workspace);
@@ -281,7 +281,7 @@ MainWindow::MainWindow(QWidget *parent)
         updateStatusStatistics();
         const CellRange r = m_view->activeRange();
         if (!r.isSingleCell() && QApplication::mouseButtons() != Qt::NoButton) {
-            // While dragging, the Name Box shows the size of the selection, like Excel.
+            // While dragging, the Name Box shows the size of the selection, like Microsoft Excel.
             m_formulaBar->setReference(i18nc("@info rows x columns", "%1R × %2C", r.rowCount(), r.columnCount()));
         } else {
             m_formulaBar->setReference(m_view->currentCell().toString());
@@ -452,7 +452,7 @@ void MainWindow::bindDocument(Document *document)
         redoAction->setToolTip(text.isEmpty() ? i18nc("@info:tooltip", "Redo") : i18nc("@info:tooltip", "Redo %1", text));
     });
     connect(undo, &QUndoStack::indexChanged, this, [this] {
-        // Any edit ends the copy marquee, as in Excel.
+        // Any edit ends the copy marquee, as in Microsoft Excel.
         if (!m_cutSheet) {
             m_view->setCopyRange(CellRange());
         }
@@ -631,7 +631,7 @@ void MainWindow::updateActionsForCell()
     const CellPosition pos = m_view->currentCell();
     setChecked(QStringLiteral("format_merge_center"), m_sheet->mergeAt(pos.row, pos.column).isValid());
     if (QAction *freeze = action(QStringLiteral("freeze_panes"))) {
-        // Excel turns "Freeze Panes" into "Unfreeze Panes" while panes are frozen.
+        // Microsoft Excel turns "Freeze Panes" into "Unfreeze Panes" while panes are frozen.
         const bool frozen = m_sheet->frozenRows() > 0 || m_sheet->frozenColumns() > 0;
         freeze->setText(frozen ? i18nc("@action", "Unfreeze Panes") : i18nc("@action", "Freeze Panes"));
     }
@@ -718,7 +718,7 @@ void MainWindow::openUrl(const QUrl &url)
     if (!url.isValid()) {
         return;
     }
-    // Already open? Switch to that window, as Excel does.
+    // Already open? Switch to that window, as Microsoft Excel does.
     for (MainWindow *w : std::as_const(s_windows)) {
         if (w->m_document && w->m_document->url() == url) {
             w->showBackstage(false);
@@ -858,7 +858,7 @@ bool MainWindow::fileSaveAs(DocumentIO::Format preferred)
 
 void MainWindow::fileClose()
 {
-    // With other windows open, closing the workbook closes its window (as in Excel).
+    // With other windows open, closing the workbook closes its window (as in Microsoft Excel).
     if (s_windows.size() > 1) {
         close();
         return;
@@ -883,7 +883,7 @@ bool MainWindow::confirmCloseDocument()
         removeAutoRecover();
         return true;
     }
-    // Excel's question, with Save pre-selected as in Excel, and the destructive choice
+    // Microsoft Excel's question, with Save pre-selected as in Excel, and the destructive choice
     // marked with the red trash can Dolphin uses for deleting permanently.
     auto *dialog = new QDialog(this);
     dialog->setWindowTitle(i18nc("@title:window", "Save Changes"));

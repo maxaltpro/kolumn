@@ -98,7 +98,7 @@ QString SheetModel::editText(int row, int column) const
         const QLocale locale;
         switch (NumberFormat::category(code)) {
         case NumberFormat::Category::Date: {
-            // Like Excel: the locale's short date (with a four-digit year), plus the time if any.
+            // Like Microsoft Excel: the locale's short date (with a four-digit year), plus the time if any.
             QString code = NumberFormat::shortDateCode(locale);
             if (v.asNumber() != std::floor(v.asNumber())) {
                 code += QStringLiteral(" h:mm:ss");
@@ -114,7 +114,7 @@ QString SheetModel::editText(int row, int column) const
         }
     }
     if (v.isText()) {
-        // Text that would otherwise be parsed as a number keeps Excel's apostrophe prefix.
+        // Text that would otherwise be parsed as a number keeps Microsoft Excel's apostrophe prefix.
         const QString &t = v.asText();
         bool numeric = false;
         QLocale().toDouble(t, &numeric);

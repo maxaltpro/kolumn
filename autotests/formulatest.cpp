@@ -159,7 +159,7 @@ private Q_SLOTS:
         unknown.hasFileValue = true;
         s->setCell(0, 0, unknown);
         Cell array;
-        array.formula = QStringLiteral("SUM(A1:A3)"); // pretend an array formula Excel computed differently
+        array.formula = QStringLiteral("SUM(A1:A3)"); // pretend an array formula Microsoft Excel computed differently
         array.value = array.fileValue = Value::number(99);
         array.hasFileValue = true;
         array.preferFileValue = true;

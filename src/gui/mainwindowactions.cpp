@@ -3,7 +3,7 @@
  * SPDX-License-Identifier: GPL-3.0-or-later
  */
 
-// Action and ribbon setup of MainWindow. The ribbon mirrors Excel's tabs,
+// Action and ribbon setup of MainWindow. The ribbon mirrors Microsoft Excel's tabs,
 // groups and button names; every button is backed by a QAction in the
 // window's KActionCollection, so all commands can be searched (Alt+Q, via
 // KCommandBar) and their shortcuts changed in the standard KDE dialog.
@@ -92,7 +92,7 @@ void MainWindow::setupActions()
 {
     // ---- File ----
     KStandardAction::openNew(this, &MainWindow::newDocument, m_actions)->setText(i18nc("@action", "&New Workbook"));
-    // New opens a new window, as in Excel.
+    // New opens a new window, as in Microsoft Excel.
     disconnect(action(QStringLiteral("file_new")), nullptr, this, nullptr);
     connect(action(QStringLiteral("file_new")), &QAction::triggered, this, [] {
         auto *window = new MainWindow;
@@ -261,7 +261,7 @@ void MainWindow::setupActions()
     });
     auto growFont = [this](double factor) {
         const double current = activeFormat().fontSize > 0 ? activeFormat().fontSize : m_model->defaultFont().pointSizeF();
-        // Excel steps through its standard size list.
+        // Microsoft Excel steps through its standard size list.
         static const QList<double> sizes = {8, 9, 10, 11, 12, 14, 16, 18, 20, 22, 24, 26, 28, 36, 48, 72};
         double next = current;
         if (factor > 1) {
@@ -1223,7 +1223,7 @@ void MainWindow::setupRibbon()
         connect(insertAction, &QAction::triggered, this, [this] {
             insertOrDeleteCellsDialog(true);
         });
-        // Stacked like Excel at medium window widths.
+        // Stacked like Microsoft Excel at medium window widths.
         cells->addWidget(small(insertAction,
                                true,
                                menuOf({QStringLiteral("insert_cells"),

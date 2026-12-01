@@ -30,7 +30,7 @@
 
 namespace
 {
-// Paints Excel's Select All marker over QTableView's (private) corner button,
+// Paints Microsoft Excel's Select All marker over QTableView's (private) corner button,
 // letting clicks through to the button.
 class SelectAllMarker : public QWidget
 {
@@ -69,7 +69,7 @@ protected:
         p.setRenderHint(QPainter::Antialiasing);
         p.setPen(Qt::NoPen);
         // The scheme's colours, not the grid's palette: its Highlight is transparent (see
-        // SheetView::updateSelectionPalette()). Muted like Excel's, the accent colour on hover.
+        // SheetView::updateSelectionPalette()). Muted like Microsoft Excel's, the accent colour on hover.
         const QPalette pal = QApplication::palette(m_button);
         p.setBrush(m_button->underMouse() && m_button->isEnabled() ? pal.color(QPalette::Highlight)
                                                                    : KColorUtils::mix(pal.color(QPalette::Button), pal.color(QPalette::ButtonText), 0.45));
@@ -99,7 +99,7 @@ SheetView::SheetView(QWidget *parent)
     , m_delegate(new CellDelegate(this))
 {
     setItemDelegate(m_delegate);
-    setShowGrid(false); // gridlines are drawn per cell so fills can hide them, as in Excel
+    setShowGrid(false); // gridlines are drawn per cell so fills can hide them, as in Microsoft Excel
     setSelectionMode(QAbstractItemView::ExtendedSelection);
     setSelectionBehavior(QAbstractItemView::SelectItems);
     setEditTriggers(QAbstractItemView::DoubleClicked | QAbstractItemView::EditKeyPressed | QAbstractItemView::AnyKeyPressed);
@@ -303,7 +303,7 @@ void SheetView::setZoom(int percent)
 void SheetView::updateSelectionPalette()
 {
     // QTableView lets the style paint a solid selection background before the
-    // delegate runs; Excel shows a light wash instead, which the delegate paints.
+    // delegate runs; Microsoft Excel shows a light wash instead, which the delegate paints.
     // Keep the real colour for our own painting and hide the style's.
     // Only the Highlight role is overridden, so every other role keeps following the
     // colour scheme (a full palette copy would pin all of them).
@@ -405,7 +405,7 @@ void SheetView::applyLayout()
 void SheetView::autoFitRows()
 {
     // Rows without an explicit height grow to fit larger fonts and wrapped text,
-    // like Excel's automatic row height.
+    // like Microsoft Excel's automatic row height.
     Sheet *s = sheet();
     if (!s || !m_model || s->cells().size() > 200000) {
         return;
@@ -1251,7 +1251,7 @@ void SheetView::wheelEvent(QWheelEvent *event)
         event->accept();
         return;
     }
-    // Wheeling on at the end of the scroll range scrolls further, as in Excel.
+    // Wheeling on at the end of the scroll range scrolls further, as in Microsoft Excel.
     const bool horizontal = (event->modifiers() & Qt::ShiftModifier) || event->angleDelta().x() != 0;
     const int delta = horizontal && event->angleDelta().x() != 0 ? event->angleDelta().x() : event->angleDelta().y();
     if (delta < 0) {
@@ -1304,7 +1304,7 @@ bool SheetView::eventFilter(QObject *watched, QEvent *event)
             const int resized = *m_pendingColumnResize.cbegin();
             const double width = horizontalHeader()->sectionSize(resized) / ppp;
             QList<int> columns(m_pendingColumnResize.cbegin(), m_pendingColumnResize.cend());
-            // Resizing one of several selected columns resizes all of them, as in Excel.
+            // Resizing one of several selected columns resizes all of them, as in Microsoft Excel.
             for (const CellRange &r : selectedRanges()) {
                 if (r.rowCount() == SheetLimits::MaxRows && r.left <= resized && resized <= r.right && r.columnCount() < 1000) {
                     for (int c = r.left; c <= r.right; ++c) {

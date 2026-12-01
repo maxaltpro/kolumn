@@ -16,13 +16,13 @@ class Sheet;
 class Workbook;
 
 /**
- * Find & Replace with Excel's options (Home ▸ Find & Select).
+ * Find & Replace with Microsoft Excel's options (Home ▸ Find & Select).
  */
 namespace Search
 {
 
 struct Options {
-    QString pattern; ///< Supports Excel wildcards: * ? and ~ to escape
+    QString pattern; ///< Supports Microsoft Excel wildcards: * ? and ~ to escape
     bool matchCase = false;
     bool entireCell = false;
     bool byColumns = false; ///< Search order: by rows (default) or by columns

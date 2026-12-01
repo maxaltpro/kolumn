@@ -24,7 +24,7 @@ class OdsReader
 public:
     DocumentIO::Result read(QIODevice *device, Workbook *workbook);
 
-    /// Converts an ODF number style (as collected while reading) into an Excel format code.
+    /// Converts an ODF number style (as collected while reading) into an Microsoft Excel format code.
     struct NumberStyle {
         QString code; ///< Code for this style's own content.
         QList<QPair<QString, QString>> maps; ///< (condition, applied style name)

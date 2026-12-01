@@ -138,7 +138,7 @@ Sheet *Workbook::appendSheet(const QString &name)
 
 QString Workbook::uniqueSheetName(const QString &base) const
 {
-    // Excel names new sheets "Sheet1", "Sheet2", … regardless of UI language;
+    // Microsoft Excel names new sheets "Sheet1", "Sheet2", … regardless of UI language;
     // we localise the stem to match the rest of the UI.
     const QString stem = base.isEmpty() ? i18nc("@item default worksheet name stem, followed by a number", "Sheet") : base;
     for (int i = 1;; ++i) {
@@ -151,7 +151,7 @@ QString Workbook::uniqueSheetName(const QString &base) const
 
 bool Workbook::isValidSheetName(const QString &name)
 {
-    // Same rules as Excel: 1–31 characters, none of : \ / ? * [ ], not starting or ending with '.
+    // Same rules as Microsoft Excel: 1–31 characters, none of : \ / ? * [ ], not starting or ending with '.
     if (name.isEmpty() || name.size() > 31 || name.startsWith(u'\'') || name.endsWith(u'\'')) {
         return false;
     }
@@ -207,7 +207,7 @@ Value Workbook::evaluateCell(Sheet *sheet, int row, int column, Cell *)
 {
     const QPair<const Sheet *, quint64> key(sheet, Sheet::key(row, column));
     if (m_evaluating.contains(key)) {
-        // Circular reference: Excel shows 0 and warns in the status bar.
+        // Circular reference: Microsoft Excel shows 0 and warns in the status bar.
         bool known = false;
         for (const auto &c : std::as_const(m_circular)) {
             known |= c.first == sheet && c.second == CellPosition(row, column);
@@ -240,7 +240,7 @@ Value Workbook::evaluateCell(Sheet *sheet, int row, int column, Cell *)
     Formula::Evaluator evaluator(this, sheet, row, column);
     Value result = evaluator.evaluate(*parsed);
     m_evaluating.remove(key);
-    // Keep the result Excel/LibreOffice stored when we cannot compute it ourselves:
+    // Keep the result Microsoft Excel/LibreOffice stored when we cannot compute it ourselves:
     // array formulas, #NAME? (unknown function/name), or an error where the file has a value.
     if (hasFileValue && (preferFileValue || (result.isError() && (result.asError() == Value::Error::Name || !fileValue.isError())))) {
         result = fileValue;
@@ -497,7 +497,7 @@ void Workbook::setCells(Sheet *sheet, const QList<CellChange> &changes, const QS
 
 static QString normalizeFormula(const QString &formula, const Workbook *workbook)
 {
-    // Like Excel: upper-case function names and use the sheets' actual spelling.
+    // Like Microsoft Excel: upper-case function names and use the sheets' actual spelling.
     Formula::TokenList tokens = Formula::tokenize(formula);
     for (Formula::Token &t : tokens) {
         if (t.type == Formula::Token::Type::Function) {
@@ -767,7 +767,7 @@ void Workbook::mergeCells(Sheet *sheet, const CellRange &range, bool center)
         return;
     }
     structuralChange(center ? i18nc("@action undo text", "Merge & Center") : i18nc("@action undo text", "Merge Cells"), [&] {
-        // Only the upper-left value is kept, as in Excel.
+        // Only the upper-left value is kept, as in Microsoft Excel.
         sheet->forEachCellIn(range, [&](int r, int c, const Cell &) {
             if (r == range.top && c == range.left) {
                 return;
@@ -815,7 +815,7 @@ void Workbook::sortRange(Sheet *sheet, const CellRange &input, int keyColumn, bo
             rows.append({r, cellValue(sheet, r, keyColumn)});
         }
         std::stable_sort(rows.begin(), rows.end(), [ascending](const Row &a, const Row &b) {
-            // Blank cells always sort last, as in Excel.
+            // Blank cells always sort last, as in Microsoft Excel.
             if (a.key.isEmpty() != b.key.isEmpty()) {
                 return b.key.isEmpty();
             }

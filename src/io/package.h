@@ -18,7 +18,7 @@ class QIODevice;
 /**
  * Read access to the ZIP package of an .xlsx or .ods file.
  *
- * KArchive is used first. Some real-world files that Excel and LibreOffice
+ * KArchive is used first. Some real-world files that Microsoft Excel and LibreOffice
  * accept are rejected by KArchive's sequential header scan; for those, the
  * package is read through the ZIP central directory instead.
  *
@@ -36,7 +36,7 @@ public:
         None,
         NotAZip,
         Encrypted, ///< OLE2 container: password-protected OOXML
-        LegacyFormat, ///< OLE2 container: Excel 97–2003 (.xls)
+        LegacyFormat, ///< OLE2 container: Microsoft Excel 97–2003 (.xls)
     };
 
     Package();

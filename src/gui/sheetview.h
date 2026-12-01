@@ -22,7 +22,7 @@ class SheetModel;
 class Workbook;
 
 /**
- * The grid. A QTableView with Excel's keyboard and mouse behaviour.
+ * The grid. A QTableView with Microsoft Excel's keyboard and mouse behaviour.
  */
 class SheetView : public QTableView
 {
@@ -119,7 +119,7 @@ public:
     void extendScrollRange(QScrollBar *source, Qt::Orientation orientation, int action);
 
     /**
-     * Makes @p view's corner button recognizable as Excel's Select All button: a
+     * Makes @p view's corner button recognizable as Microsoft Excel's Select All button: a
      * triangle pointing into the grid, highlighted on hover, with a tooltip.
      */
     static void decorateSelectAllButton(QTableView *view);
@@ -188,7 +188,7 @@ private:
 
     /**
      * Limits the scroll bars to the used range (plus a screenful), the current cell,
-     * @p target and wherever the user has scrolled to, as Excel does; the grid itself
+     * @p target and wherever the user has scrolled to, as Microsoft Excel does; the grid itself
      * keeps all rows and columns.
      */
     void limitScrollRanges(const QModelIndex &target = {});

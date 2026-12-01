@@ -11,14 +11,14 @@
 #include <QStringView>
 
 /**
- * Grid limits. These match the limits of the Office Open XML (Excel 2007+)
+ * Grid limits. These match the limits of the Office Open XML (Microsoft Excel 2007+)
  * and LibreOffice Calc (since 7.4) formats, so any file in either format fits.
  */
 namespace SheetLimits
 {
 constexpr int MaxRows = 1048576;
 constexpr int MaxColumns = 16384;
-/// Excel's limit for the text in one cell; longer text is truncated.
+/// Microsoft Excel's limit for the text in one cell; longer text is truncated.
 constexpr int MaxTextLength = 32767;
 }
 

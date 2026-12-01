@@ -24,7 +24,7 @@ Value Value::text(const QString &s)
 {
     Value v;
     v.m_type = Type::Text;
-    // Excel's per-cell limit; also protects rendering and memory against hostile files.
+    // Microsoft Excel's per-cell limit; also protects rendering and memory against hostile files.
     v.m_text = s.size() > SheetLimits::MaxTextLength ? s.left(SheetLimits::MaxTextLength) : s;
     return v;
 }
@@ -174,10 +174,10 @@ QString Value::numberToString(double n)
     if (n == 0.0) {
         return QStringLiteral("0");
     }
-    // Excel shows up to 15 significant digits.
+    // Microsoft Excel shows up to 15 significant digits.
     QString s = QString::number(n, 'g', 15);
     if (s.contains(u'e')) {
-        // Normalise exponent form to Excel style: 1.5E+20
+        // Normalise exponent form to Microsoft Excel style: 1.5E+20
         s = QString::number(n, 'E', 14);
         const qsizetype e = s.indexOf(u'E');
         QString mantissa = s.left(e);

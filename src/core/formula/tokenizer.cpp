@@ -358,7 +358,7 @@ private:
         if (m_i < m_s.size() && m_s[m_i] == u':') {
             const qsizetype save = m_i;
             ++m_i;
-            // Excel allows a repeated sheet prefix on the second half: Sheet1!A1:Sheet1!B2
+            // Microsoft Excel allows a repeated sheet prefix on the second half: Sheet1!A1:Sheet1!B2
             const qsizetype wordStart = m_i;
             QString secondWord = readWord();
             if (m_i < m_s.size() && m_s[m_i] == u'!') {

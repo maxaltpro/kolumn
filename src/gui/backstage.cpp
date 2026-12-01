@@ -169,7 +169,7 @@ Backstage::Backstage(const Actions &actions, QWidget *parent)
     addNav(QIcon::fromTheme(QStringLiteral("document-print")), i18nc("@action backstage page", "Print"), int(Page::Print), nullptr);
     addNav(QIcon::fromTheme(QStringLiteral("document-export")), i18nc("@action backstage page", "Export"), int(Page::Export), nullptr);
     addNav(QIcon::fromTheme(QStringLiteral("document-close")), i18nc("@action backstage", "Close"), -1, actions.close);
-    // Empty space that pushes Options to the bottom, as in Excel (sized in updateNavSpacer()).
+    // Empty space that pushes Options to the bottom, as in Microsoft Excel (sized in updateNavSpacer()).
     m_navSpacer = new QListWidgetItem(m_nav);
     m_navSpacer->setFlags(Qt::NoItemFlags);
     addNav(QIcon::fromTheme(QStringLiteral("configure")), i18nc("@action backstage", "Options"), -1, actions.options);
@@ -571,7 +571,7 @@ bool Backstage::eventFilter(QObject *watched, QEvent *event)
 void Backstage::updateNavPalette()
 {
     // The window colours with a gentle accent; the full accent only for Malachite,
-    // whose green sidebar goes with its green title bar (like Excel's Colorful theme).
+    // whose green sidebar goes with its green title bar (like Microsoft Excel's Colorful theme).
     const bool malachite = ColorSchemes::instance()->activeId() == ColorSchemes::MalachiteId;
     const QPalette scheme = QApplication::palette();
     m_nav->setPalette(malachite ? Branding::accentPalette(scheme) : Branding::gentleAccentPalette(scheme));

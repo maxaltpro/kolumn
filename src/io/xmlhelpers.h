@@ -50,7 +50,7 @@ inline QColor argbColor(const QString &value)
         bool ok = false;
         const uint argb = value.toUInt(&ok, 16);
         if (ok) {
-            // Excel writes alpha 00 in many files while meaning opaque.
+            // Microsoft Excel writes alpha 00 in many files while meaning opaque.
             return QColor::fromRgb(argb | 0xff000000);
         }
     }

@@ -22,7 +22,7 @@
 
 namespace
 {
-// Excel's zoom slider maps 10–100 % to the left half and 100–400 % to the right half.
+// Microsoft Excel's zoom slider maps 10–100 % to the left half and 100–400 % to the right half.
 int sliderToZoom(int position)
 {
     return position <= 50 ? 10 + position * 90 / 50 : 100 + (position - 50) * 300 / 50;
@@ -173,7 +173,7 @@ void StatusBar::updateStatistics(Workbook *workbook, Sheet *sheet, const QList<C
             }
         });
     }
-    // Like Excel, statistics appear only for multi-cell selections with at least two values.
+    // Like Microsoft Excel, statistics appear only for multi-cell selections with at least two values.
     if (!multiple || count < 2) {
         m_statistics->clear();
         return;
@@ -210,7 +210,7 @@ void StatusBar::updateStatistics(Workbook *workbook, Sheet *sheet, const QList<C
 
 void StatusBar::contextMenuEvent(QContextMenuEvent *event)
 {
-    // "Customize Status Bar", as in Excel.
+    // "Customize Status Bar", as in Microsoft Excel.
     QMenu menu(this);
     menu.setTitle(i18nc("@title:menu", "Customize Status Bar"));
     struct Entry {

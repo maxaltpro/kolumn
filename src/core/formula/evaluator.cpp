@@ -23,7 +23,7 @@ QDate serialToDate(double serial, bool date1904)
     if (date1904) {
         return QDate(1904, 1, 1).addDays(days);
     }
-    // Excel's 1900 system counts the non-existent 29 Feb 1900 (serial 60).
+    // Microsoft Excel's 1900 system counts the non-existent 29 Feb 1900 (serial 60).
     if (days < 60) {
         return QDate(1899, 12, 31).addDays(days);
     }
@@ -337,7 +337,7 @@ Operand Evaluator::evaluateOperand(const Node &node)
 
 int Evaluator::compare(const Value &a, const Value &b)
 {
-    // Excel ordering: numbers < text < booleans; empty compares as 0 or "".
+    // Microsoft Excel ordering: numbers < text < booleans; empty compares as 0 or "".
     auto rank = [](const Value &v) {
         switch (v.type()) {
         case Value::Type::Number:

@@ -36,7 +36,7 @@ class Parser
 public:
     explicit Parser(TokenList tokens)
     {
-        // Whitespace is insignificant for evaluation (Excel's intersection
+        // Whitespace is insignificant for evaluation (Microsoft Excel's intersection
         // operator is not supported).
         for (Token &t : tokens) {
             if (t.type != Token::Type::Whitespace) {
