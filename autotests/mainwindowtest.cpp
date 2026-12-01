@@ -22,7 +22,6 @@
 #include <KSharedConfig>
 
 #include <KPageWidget>
-#include <KSeparator>
 #include <QApplication>
 #include <QBuffer>
 #include <QFile>
@@ -41,6 +40,14 @@
 #include <QTest>
 #include <QToolButton>
 #include <QUndoStack>
+#include <QWheelEvent>
+
+// Clicks the ribbon's File tab, as a user would.
+static void clickFileTab(QWidget *window)
+{
+    auto *tabs = window->findChild<Ribbon *>()->findChild<QTabBar *>(QString(), Qt::FindDirectChildrenOnly);
+    QTest::mouseClick(tabs, Qt::LeftButton, {}, tabs->tabRect(Ribbon::FileTab).center());
+}
 
 /**
  * Drives a real main window with simulated keyboard input.
@@ -328,7 +335,7 @@ private Q_SLOTS:
         }
         QVERIFY(sidebar);
         QWidget *frame = sidebar->parentWidget();
-        m_window->findChild<Ribbon *>()->fileButton()->click();
+        clickFileTab(m_window);
         QVERIFY(backstage->isVisible());
         QVERIFY(frame->width() < sidebar->width()); // starts collapsed
         QTRY_COMPARE(frame->width(), sidebar->width());
@@ -343,10 +350,10 @@ private Q_SLOTS:
         QVERIFY(m_view->isVisible());
 
         // Changing one's mind halfway turns the animation around, in both directions.
-        m_window->findChild<Ribbon *>()->fileButton()->click();
+        clickFileTab(m_window);
         QTRY_VERIFY(frame->width() > 0);
         QTest::keyClick(sidebar, Qt::Key_Escape);
-        m_window->findChild<Ribbon *>()->fileButton()->click();
+        clickFileTab(m_window);
         QTRY_COMPARE(frame->width(), sidebar->width());
         QVERIFY(backstage->isVisible());
         QTest::keyClick(sidebar, Qt::Key_Escape);
@@ -356,7 +363,7 @@ private Q_SLOTS:
         KConfigGroup kde = KSharedConfig::openConfig(QStringLiteral("kdeglobals"), KConfig::NoGlobals)->group(QStringLiteral("KDE"));
         kde.writeEntry("AnimationDurationFactor", 0.0);
         kde.sync();
-        m_window->findChild<Ribbon *>()->fileButton()->click();
+        clickFileTab(m_window);
         QCOMPARE(frame->width(), sidebar->width());
         QTest::keyClick(sidebar, Qt::Key_Escape);
         QVERIFY(!backstage->isVisible());
@@ -452,19 +459,50 @@ private Q_SLOTS:
 
     void fileLooksLikeATab()
     {
+        // File is a real tab (so it looks like the others), with a separator before Home.
         auto *ribbon = m_window->findChild<Ribbon *>();
-        QToolButton *file = ribbon->fileButton();
-        auto *tabs = ribbon->findChild<QTabBar *>();
-        QVERIFY(tabs && tabs->count() > 1);
-        QCOMPARE(file->height(), tabs->tabRect(1).height()); // same height as the tabs
-        QVERIFY(file->x() + file->width() < tabs->x()); // separated from Home
-        auto *separator = ribbon->findChild<KSeparator *>();
-        QVERIFY(separator);
-        QVERIFY(separator->x() >= file->x() + file->width() && separator->x() + separator->width() <= tabs->x());
+        auto *tabs = ribbon->findChild<QTabBar *>(QString(), Qt::FindDirectChildrenOnly);
+        QVERIFY(tabs && tabs->count() > 2);
+        QCOMPARE(tabs->tabText(Ribbon::FileTab), i18nc("@action:button ribbon file tab", "&File"));
+        QVERIFY(!tabs->tabButton(Ribbon::FileTab, QTabBar::RightSide)); // the separator is not part of File
+        ribbon->setCurrentPage(0);
+        QCOMPARE(tabs->currentIndex(), 1); // Home
+
+        // Clicking it opens the File view and leaves the ribbon on its page.
+        ribbon->setCurrentPage(2);
+        auto *backstage = m_window->findChild<Backstage *>();
+        clickFileTab(m_window);
+        QTRY_VERIFY(backstage->isVisible());
+        QCOMPARE(ribbon->currentPage(), 2);
+        QTest::keyClick(backstage, Qt::Key_Escape);
+        QTRY_VERIFY(!backstage->isVisible());
+
+        // The gap with the separator, between File and Home, does nothing when clicked.
+        QTest::mouseClick(tabs, Qt::LeftButton, {}, QPoint(tabs->tabRect(Ribbon::FileTab).right() - 1, tabs->tabRect(Ribbon::FileTab).center().y()));
+        QTest::qWait(50);
+        QVERIFY(!backstage->isVisible());
+        QCOMPARE(ribbon->currentPage(), 2);
+
+        // Arrow keys and the mouse wheel never select it (and don't open the File view).
+        ribbon->setCurrentPage(0);
+        tabs->setFocus();
+        QTest::keyClick(tabs, Qt::Key_Left);
+        QCOMPARE(tabs->currentIndex(), 1);
+        QWheelEvent
+            wheel(tabs->tabRect(1).center(), tabs->mapToGlobal(tabs->tabRect(1).center()), {}, QPoint(0, 120), Qt::NoButton, {}, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(tabs, &wheel);
+        QCOMPARE(tabs->currentIndex(), 1);
+        QVERIFY(!backstage->isVisible());
+        m_view->setFocus();
+
         if (qEnvironmentVariableIsSet("RIBBON_SCREENSHOT")) {
-            QTest::mouseMove(m_view->viewport(), QPoint(300, 200)); // not hovering File
-            QTRY_VERIFY(!file->underMouse());
-            ribbon->grab(QRect(0, 0, 520, tabs->height() + 8)).save(qEnvironmentVariable("RIBBON_SCREENSHOT"));
+            const QString path = qEnvironmentVariable("RIBBON_SCREENSHOT");
+            QTest::mouseMove(m_view->viewport(), QPoint(300, 200)); // not hovering a tab
+            ribbon->grab(QRect(0, 0, 520, tabs->height() + 8)).save(path);
+            QTest::mouseMove(tabs, tabs->tabRect(Ribbon::FileTab).topLeft() + QPoint(12, 8));
+            QTest::qWait(300);
+            ribbon->grab(QRect(0, 0, 520, tabs->height() + 8)).save(QString(path).replace(QStringLiteral(".png"), QStringLiteral("-hover.png")));
+            QTest::mouseMove(m_view->viewport(), QPoint(300, 200));
         }
     }
 
@@ -479,7 +517,7 @@ private Q_SLOTS:
         }
         QVERIFY(sidebar);
         m_window->resize(1000, 800);
-        m_window->findChild<Ribbon *>()->fileButton()->click();
+        clickFileTab(m_window);
         backstage->showPage(Backstage::Page::Info);
         QTRY_COMPARE(sidebar->parentWidget()->width(), sidebar->width());
         auto *pages = backstage->findChild<QStackedWidget *>(QString(), Qt::FindDirectChildrenOnly);

@@ -24,6 +24,7 @@
 #include <QPushButton>
 #include <QStackedWidget>
 #include <QStandardPaths>
+#include <QTabBar>
 #include <QTest>
 #include <QTimer>
 #include <QToolButton>
@@ -305,7 +306,8 @@ private Q_SLOTS:
         // File (backstage) view opens and closes.
         auto *ribbon = m_window->findChild<Ribbon *>();
         QVERIFY(ribbon);
-        ribbon->fileButton()->click();
+        auto *ribbonTabs = ribbon->findChild<QTabBar *>(QString(), Qt::FindDirectChildrenOnly);
+        QTest::mouseClick(ribbonTabs, Qt::LeftButton, {}, ribbonTabs->tabRect(Ribbon::FileTab).center());
         auto *backstage = m_window->findChild<Backstage *>();
         QTRY_VERIFY(backstage->isVisible());
         QTest::keyClick(backstage, Qt::Key_Escape);

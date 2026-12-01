@@ -66,11 +66,8 @@ public:
     /// Fixes the ribbon height to fit the tallest page; call after all pages are filled.
     void updateHeight();
 
-    /// The button that opens the File (backstage) view.
-    QToolButton *fileButton() const
-    {
-        return m_fileButton;
-    }
+    /// Tab index of File, which opens the File (backstage) view; pages start after it.
+    static constexpr int FileTab = 0;
 
 public Q_SLOTS:
     /// Hides a page shown temporarily over a collapsed ribbon (call after an action is triggered).
@@ -88,12 +85,12 @@ private:
     /// Collapses groups from the right until the current page fits, like Office.
     void adaptToWidth();
 
-    QToolButton *m_fileButton;
     QTabBar *m_tabs;
     QStackedWidget *m_pages;
     QToolButton *m_collapseButton;
     QHBoxLayout *m_tabRow;
     QList<RibbonPage *> m_pageList;
+    int m_lastPageTab = 1;
     bool m_collapsed = false;
     bool m_temporarilyShown = false;
 };

@@ -8,11 +8,12 @@
 #include "ribbongroup.h"
 
 #include <KLocalizedString>
-#include <KSeparator>
 
 #include <QEvent>
 #include <QHBoxLayout>
+#include <QKeySequence>
 #include <QMouseEvent>
+#include <QPaintEvent>
 #include <QScrollArea>
 #include <QStackedWidget>
 #include <QStyle>
@@ -25,61 +26,94 @@
 namespace
 {
 /**
- * The File button, drawn exactly like an (unselected) ribbon tab, as in Excel.
- * It stays a button: it opens the File view instead of selecting a page.
+ * The ribbon's tab bar, with a gap after the File tab holding a separator, so
+ * File is set apart from Home without the separator being part of File.
  */
-class FileTab : public QToolButton
+class RibbonTabBar : public QTabBar
 {
 public:
-    FileTab(QTabBar *tabs, QWidget *parent)
-        : QToolButton(parent)
-        , m_tabs(tabs)
-    {
-        setAutoRaise(true);
-        setAttribute(Qt::WA_Hover);
-    }
+    using QTabBar::QTabBar;
 
-    QSize sizeHint() const override
+    /// The space after tab @p index that isn't part of the tab (only after File).
+    QRect gapRect(int index) const
     {
-        // As QTabBar::tabSizeHint() computes it, so File matches the other tabs.
-        const QStyleOptionTab opt = tabOption();
-        const QSize text = fontMetrics().size(Qt::TextShowMnemonic, opt.text);
-        const int hframe = style()->pixelMetric(QStyle::PM_TabBarTabHSpace, &opt, m_tabs);
-        const int vframe = style()->pixelMetric(QStyle::PM_TabBarTabVSpace, &opt, m_tabs);
-        return style()->sizeFromContents(QStyle::CT_TabBarTab, &opt, QSize(text.width() + hframe, text.height() + vframe), m_tabs);
-    }
-    QSize minimumSizeHint() const override
-    {
-        return sizeHint();
+        if (index != Ribbon::FileTab || count() <= 1) {
+            return {};
+        }
+        const QRect tab = tabRect(index);
+        return QRect(tab.right() - gapWidth() + 1, tab.top(), gapWidth(), tab.height());
     }
 
 protected:
-    void paintEvent(QPaintEvent *) override
+    QSize tabSizeHint(int index) const override
     {
+        QSize size = QTabBar::tabSizeHint(index);
+        if (index == Ribbon::FileTab) {
+            size.rwidth() += gapWidth();
+        }
+        return size;
+    }
+
+    bool event(QEvent *event) override
+    {
+        // Hovering moves between File and the gap without changing the hovered tab,
+        // so QTabBar wouldn't repaint File's highlight on its own.
+        if (event->type() == QEvent::HoverMove || event->type() == QEvent::HoverLeave) {
+            const bool inGap = event->type() == QEvent::HoverMove && gapRect(Ribbon::FileTab).contains(static_cast<QHoverEvent *>(event)->position().toPoint());
+            if (inGap != m_hoveringGap) {
+                m_hoveringGap = inGap;
+                update(tabRect(Ribbon::FileTab));
+            }
+        }
+        return QTabBar::event(event);
+    }
+
+    void paintEvent(QPaintEvent *event) override
+    {
+        // As QTabBar paints its tabs (selected one last), except that File leaves out the gap.
         QStylePainter painter(this);
-        const QStyleOptionTab opt = tabOption();
-        // Drawn on behalf of the tab bar, so styles treat it like the other tabs.
-        style()->drawControl(QStyle::CE_TabBarTab, &opt, &painter, m_tabs);
+        const auto paintTab = [&](int index) {
+            QStyleOptionTab opt;
+            initStyleOption(&opt, index);
+            if (index == Ribbon::FileTab) {
+                opt.rect.setRight(gapRect(index).left() - 1);
+                if (m_hoveringGap) {
+                    opt.state &= ~QStyle::State_MouseOver;
+                }
+            }
+            if (opt.rect.intersects(event->rect())) {
+                painter.drawControl(QStyle::CE_TabBarTab, opt);
+            }
+        };
+        for (int index = 0; index < count(); ++index) {
+            if (index != currentIndex()) {
+                paintTab(index);
+            }
+        }
+        if (currentIndex() >= 0) {
+            paintTab(currentIndex());
+        }
+
+        const QRect gap = gapRect(Ribbon::FileTab);
+        if (gap.isValid()) {
+            // A toolbar separator, text-high and centred.
+            QStyleOption opt;
+            opt.initFrom(this);
+            opt.state |= QStyle::State_Horizontal;
+            const int height = fontMetrics().height();
+            opt.rect = QRect(gap.left(), gap.center().y() - height / 2, gap.width(), height);
+            painter.drawPrimitive(QStyle::PE_IndicatorToolBarSeparator, opt);
+        }
     }
 
 private:
-    QStyleOptionTab tabOption() const
+    int gapWidth() const
     {
-        QStyleOptionTab opt;
-        opt.initFrom(this);
-        opt.shape = QTabBar::RoundedNorth;
-        opt.documentMode = true;
-        opt.text = text();
-        opt.position = QStyleOptionTab::OnlyOneTab;
-        opt.selectedPosition = QStyleOptionTab::NotAdjacent;
-        opt.state &= ~QStyle::State_Selected;
-        if (isDown()) {
-            opt.state |= QStyle::State_Sunken;
-        }
-        return opt;
+        return style()->pixelMetric(QStyle::PM_ToolBarSeparatorExtent, nullptr, this)
+            + 2 * style()->pixelMetric(QStyle::PM_LayoutHorizontalSpacing, nullptr, this);
     }
 
-    QTabBar *const m_tabs;
+    bool m_hoveringGap = false;
 };
 }
 
@@ -115,24 +149,19 @@ Ribbon::Ribbon(QWidget *parent)
     m_tabRow->setContentsMargins(4, 0, 4, 0);
     m_tabRow->setSpacing(2);
 
-    m_tabs = new QTabBar(this);
+    auto *tabs = new RibbonTabBar(this);
+    m_tabs = tabs;
     m_tabs->setDrawBase(false);
     m_tabs->setExpanding(false);
     m_tabs->setDocumentMode(true);
     m_tabs->setUsesScrollButtons(true);
     m_tabs->installEventFilter(this);
 
-    // File looks like the first tab, as in Excel, set apart by a separator.
-    m_fileButton = new FileTab(m_tabs, this);
-    m_fileButton->setText(i18nc("@action:button ribbon file tab", "&File"));
-    m_fileButton->setToolTip(i18nc("@info:tooltip", "Open, save, print and share your workbook"));
-    connect(m_fileButton, &QToolButton::clicked, this, &Ribbon::fileButtonClicked);
-    m_tabRow->addWidget(m_fileButton);
-    auto *separator = new KSeparator(Qt::Vertical, this);
-    separator->setFixedHeight(fontMetrics().height());
-    m_tabRow->addSpacing(2);
-    m_tabRow->addWidget(separator, 0, Qt::AlignVCenter);
-    m_tabRow->addSpacing(2);
+    // File is a real tab, so it looks exactly like the others (as in Excel), set apart
+    // from Home by a separator in a gap after it (see RibbonTabBar). It opens the File
+    // view and never becomes the current tab.
+    m_tabs->addTab(i18nc("@action:button ribbon file tab", "&File"));
+    m_tabs->setTabToolTip(FileTab, i18nc("@info:tooltip", "Open, save, print and share your workbook"));
     m_tabRow->addWidget(m_tabs);
     m_tabRow->addStretch(1);
 
@@ -157,16 +186,29 @@ Ribbon::Ribbon(QWidget *parent)
     });
     m_pages->installEventFilter(this);
 
-    connect(m_tabs, &QTabBar::currentChanged, m_pages, &QStackedWidget::setCurrentIndex);
-    connect(m_tabs, &QTabBar::currentChanged, this, &Ribbon::adaptToWidth);
+    connect(m_tabs, &QTabBar::currentChanged, this, [this](int index) {
+        if (index == FileTab) {
+            // Reached by arrow keys or the mouse wheel: stay on the page (clicks and Alt+F
+            // are handled in eventFilter()).
+            if (m_tabs->count() > 1) {
+                m_tabs->setCurrentIndex(m_lastPageTab);
+            }
+            return;
+        }
+        m_lastPageTab = index;
+        m_pages->setCurrentIndex(index - 1);
+        adaptToWidth();
+    });
     connect(m_tabs, &QTabBar::tabBarClicked, this, [this](int index) {
-        if (m_collapsed && index >= 0) {
+        if (m_collapsed && index > FileTab) {
             m_tabs->setCurrentIndex(index);
             showTemporarily();
         }
     });
-    connect(m_tabs, &QTabBar::tabBarDoubleClicked, this, [this] {
-        setCollapsed(!m_collapsed);
+    connect(m_tabs, &QTabBar::tabBarDoubleClicked, this, [this](int index) {
+        if (index > FileTab) {
+            setCollapsed(!m_collapsed);
+        }
     });
 }
 
@@ -185,6 +227,9 @@ RibbonPage *Ribbon::addPage(const QString &title)
     m_pages->addWidget(scroll);
     m_tabs->addTab(title);
     m_pageList.append(page);
+    if (m_tabs->currentIndex() == FileTab) {
+        m_tabs->setCurrentIndex(m_pageList.size()); // the first page
+    }
     return page;
 }
 
@@ -203,7 +248,7 @@ void Ribbon::updateHeight()
 
 void Ribbon::adaptToWidth()
 {
-    RibbonPage *page = m_pageList.value(m_tabs->currentIndex());
+    RibbonPage *page = m_pageList.value(currentPage());
     if (!page) {
         return;
     }
@@ -224,12 +269,12 @@ void Ribbon::adaptToWidth()
 
 void Ribbon::setCurrentPage(int index)
 {
-    m_tabs->setCurrentIndex(index);
+    m_tabs->setCurrentIndex(index + 1); // tab 0 is File
 }
 
 int Ribbon::currentPage() const
 {
-    return m_tabs->currentIndex();
+    return m_tabs->currentIndex() - 1;
 }
 
 void Ribbon::setCornerWidget(QWidget *widget)
@@ -289,6 +334,34 @@ void Ribbon::dismissTemporaryPage()
 
 bool Ribbon::eventFilter(QObject *watched, QEvent *event)
 {
+    if (watched == m_tabs) {
+        // File opens the File view instead of being selected.
+        switch (event->type()) {
+        case QEvent::MouseButtonPress:
+        case QEvent::MouseButtonDblClick: {
+            auto *mouse = static_cast<QMouseEvent *>(event);
+            const QPoint pos = mouse->position().toPoint();
+            if (static_cast<RibbonTabBar *>(m_tabs)->gapRect(FileTab).contains(pos)) {
+                return true; // the separator's gap is not part of any tab
+            }
+            if (mouse->button() == Qt::LeftButton && m_tabs->tabAt(pos) == FileTab) {
+                if (event->type() == QEvent::MouseButtonPress) {
+                    Q_EMIT fileButtonClicked();
+                }
+                return true;
+            }
+            break;
+        }
+        case QEvent::Shortcut:
+            if (static_cast<QShortcutEvent *>(event)->key() == QKeySequence::mnemonic(m_tabs->tabText(FileTab))) {
+                Q_EMIT fileButtonClicked(); // Alt+F
+                return true;
+            }
+            break;
+        default:
+            break;
+        }
+    }
     if (watched == m_pages) {
         if (event->type() == QEvent::Resize) {
             QMetaObject::invokeMethod(this, &Ribbon::adaptToWidth, Qt::QueuedConnection);

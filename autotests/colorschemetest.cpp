@@ -23,6 +23,7 @@
 #include <QListWidget>
 #include <QMenu>
 #include <QStandardPaths>
+#include <QTabBar>
 #include <QTest>
 #include <QToolButton>
 
@@ -173,7 +174,7 @@ private Q_SLOTS:
     {
         // The File view sidebar uses the scheme's accent, never a colour of Kolumn's own;
         // the File button is a plain tab in the scheme's colours.
-        QToolButton *fileButton = m_window->findChild<Ribbon *>()->fileButton();
+        auto *ribbonTabs = m_window->findChild<Ribbon *>()->findChild<QTabBar *>(QString(), Qt::FindDirectChildrenOnly);
         QListWidget *sidebar = nullptr;
         for (auto *list : m_window->findChild<Backstage *>()->findChildren<QListWidget *>()) {
             if (list->accessibleName() == i18nc("@info:whatsthis accessible name", "File menu")) {
@@ -192,8 +193,7 @@ private Q_SLOTS:
             QCOMPARE(view->palette().color(QPalette::Base), app.color(QPalette::Base));
             QCOMPARE(view->horizontalHeader()->palette().color(QPalette::Highlight), app.color(QPalette::Highlight));
             QCOMPARE(view->horizontalHeader()->palette().color(QPalette::Button), app.color(QPalette::Button));
-            QCOMPARE(fileButton->palette().resolveMask(), QPalette::ResolveMask(0));
-            QCOMPARE(fileButton->palette().color(QPalette::WindowText), app.color(QPalette::WindowText));
+            QCOMPARE(ribbonTabs->palette().resolveMask(), QPalette::ResolveMask(0));
             for (const auto group : {QPalette::Active, QPalette::Inactive}) {
                 QCOMPARE(sidebar->palette().color(group, QPalette::Base), app.color(group, QPalette::Highlight));
                 QCOMPARE(sidebar->palette().color(group, QPalette::Text), app.color(group, QPalette::HighlightedText));
