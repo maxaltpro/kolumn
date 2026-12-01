@@ -762,6 +762,62 @@ private Q_SLOTS:
         delete window;
     }
 
+    void scrollRangeFollowsUsedRange()
+    {
+        auto *window = new MainWindow;
+        window->newDocument();
+        window->resize(1000, 700);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        window->activateWindow();
+        auto *view = window->findChild<SheetView *>();
+        view->setFocus();
+        QTRY_VERIFY(view->hasFocus());
+        QScrollBar *h = view->horizontalScrollBar();
+        QScrollBar *v = view->verticalScrollBar();
+        auto *visible = window->findChild<QScrollBar *>(QStringLiteral("sheetScrollBar"));
+        const int fullWidth = view->horizontalHeader()->length();
+
+        // An empty sheet scrolls about a screenful, not to column XFD (as in Excel).
+        QVERIFY(h->maximum() <= 2 * view->viewport()->width());
+        QVERIFY(v->maximum() <= 2 * view->viewport()->height());
+        QCOMPARE(visible->maximum(), h->maximum());
+
+        // Data far out extends the range, and it stays after going back to A1.
+        view->setCurrentCell({0, 100});
+        QTest::keyClicks(view, QStringLiteral("far"));
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+        view->setCurrentCell({0, 0});
+        const int column100End = view->horizontalHeader()->sectionPosition(100) + view->horizontalHeader()->sectionSize(100);
+        QVERIFY(h->maximum() >= column100End);
+        QVERIFY(h->maximum() < fullWidth / 10);
+
+        // The scroll bar's arrow and the wheel go on past the end.
+        visible->setValue(visible->maximum());
+        const int before = h->maximum();
+        visible->triggerAction(QAbstractSlider::SliderSingleStepAdd);
+        QVERIFY(h->maximum() > before);
+        QCOMPARE(h->value(), h->maximum());
+        v->setValue(v->maximum());
+        const int vBefore = v->maximum();
+        QWheelEvent wheel(QPointF(50, 50), view->viewport()->mapToGlobal(QPointF(50, 50)), {}, QPoint(0, -120), Qt::NoButton, {}, Qt::NoScrollPhase, false);
+        QApplication::sendEvent(view->viewport(), &wheel);
+        QVERIFY(v->maximum() > vBefore);
+        QVERIFY(v->value() > vBefore - 1);
+
+        // Ctrl+Right still reaches column XFD; coming back shrinks the range again.
+        view->setCurrentCell({5, 0});
+        QTest::keyClick(view, Qt::Key_Right, Qt::ControlModifier);
+        QCOMPARE(view->currentCell().column, SheetLimits::MaxColumns - 1);
+        QVERIFY(h->value() > fullWidth / 2);
+        QTest::keyClick(view, Qt::Key_Home, Qt::ControlModifier);
+        QCOMPARE(h->value(), 0);
+        QTRY_VERIFY(h->maximum() < fullWidth / 10);
+
+        window->document()->workbook()->undoStack()->setClean();
+        delete window;
+    }
+
     void cleanupTestCase()
     {
         m_window->document()->workbook()->undoStack()->setClean();

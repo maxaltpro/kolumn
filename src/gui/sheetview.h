@@ -15,6 +15,7 @@
 #include <QTimer>
 
 class CellDelegate;
+class QScrollBar;
 class FrozenView;
 class Sheet;
 class SheetModel;
@@ -110,6 +111,13 @@ public:
     void overlayEditorClosed();
     void scrollTo(const QModelIndex &index, ScrollHint hint = EnsureVisible) override;
 
+    /**
+     * Scrolling beyond the end of the (limited) range with a scroll bar's arrows or page
+     * clicks: call from @p source's actionTriggered. @p source is the grid's scroll bar
+     * or one mirroring it.
+     */
+    void extendScrollRange(QScrollBar *source, Qt::Orientation orientation, int action);
+
 Q_SIGNALS:
     void currentCellChanged(const CellPosition &pos);
     void selectionRangesChanged();
@@ -134,6 +142,7 @@ protected:
     void mouseMoveEvent(QMouseEvent *event) override;
     void mouseReleaseEvent(QMouseEvent *event) override;
     void wheelEvent(QWheelEvent *event) override;
+    void updateGeometries() override;
     void currentChanged(const QModelIndex &current, const QModelIndex &previous) override;
     void selectionChanged(const QItemSelection &selected, const QItemSelection &deselected) override;
     void closeEditor(QWidget *editor, QAbstractItemDelegate::EndEditHint hint) override;
@@ -170,6 +179,15 @@ private:
     QColor m_selectionColor;
     mutable QHash<int, QList<QPair<int, int>>> m_spillCache;
     bool m_updatingPalette = false;
+
+    /**
+     * Limits the scroll bars to the used range (plus a screenful), the current cell,
+     * @p target and wherever the user has scrolled to, as Excel does; the grid itself
+     * keeps all rows and columns.
+     */
+    void limitScrollRanges(const QModelIndex &target = {});
+    bool m_limitingScrollRanges = false;
+    bool m_holdScrollRanges = false;
     bool m_applyingLayout = false;
 
     // Layout bookkeeping to reset sections when switching sheets

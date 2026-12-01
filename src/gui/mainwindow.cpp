@@ -185,6 +185,10 @@ MainWindow::MainWindow(QWidget *parent)
     connect(gridScroll, &QScrollBar::rangeChanged, hScroll, syncScroll);
     connect(gridScroll, &QScrollBar::valueChanged, hScroll, syncScroll);
     connect(hScroll, &QScrollBar::valueChanged, gridScroll, &QScrollBar::setValue);
+    // Its arrows scroll on past the end of the range, like the grid's own (see SheetView).
+    connect(hScroll, &QAbstractSlider::actionTriggered, m_view, [this, hScroll](int action) {
+        m_view->extendScrollRange(hScroll, Qt::Horizontal, action);
+    });
     m_view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
     syncScroll();
     m_view->viewport()->installEventFilter(this);

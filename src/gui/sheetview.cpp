@@ -18,6 +18,7 @@
 #include <QHeaderView>
 #include <QKeyEvent>
 #include <QPainter>
+#include <QScopeGuard>
 #include <QScrollBar>
 #include <QWheelEvent>
 
@@ -40,6 +41,22 @@ SheetView::SheetView(QWidget *parent)
     setContextMenuPolicy(Qt::CustomContextMenu);
     setAccessibleName(QStringLiteral("Worksheet"));
     viewport()->setMouseTracking(true);
+
+    // Scroll ranges follow the used range (see limitScrollRanges()).
+    for (QScrollBar *bar : {horizontalScrollBar(), verticalScrollBar()}) {
+        const Qt::Orientation orientation = bar == horizontalScrollBar() ? Qt::Horizontal : Qt::Vertical;
+        connect(bar, &QAbstractSlider::actionTriggered, this, [this, bar, orientation](int action) {
+            extendScrollRange(bar, orientation, action);
+        });
+        connect(bar, &QAbstractSlider::valueChanged, this, [this, bar] {
+            if (!bar->isSliderDown() && !m_holdScrollRanges) {
+                limitScrollRanges(); // shrink back after scrolling back
+            }
+        });
+        connect(bar, &QAbstractSlider::sliderReleased, this, [this] {
+            limitScrollRanges();
+        });
+    }
 
     for (QHeaderView *header : {horizontalHeader(), verticalHeader()}) {
         header->setSectionResizeMode(QHeaderView::Interactive);
@@ -111,6 +128,71 @@ void SheetView::setSheetModel(SheetModel *model)
     setModel(model);
     updateHeaderFonts();
     applyLayout();
+    // Data entered at the edge of the used range makes room to scroll on.
+    connect(model, &QAbstractItemModel::dataChanged, this, [this] {
+        limitScrollRanges();
+    });
+    limitScrollRanges();
+}
+
+void SheetView::updateGeometries()
+{
+    QTableView::updateGeometries(); // sets the scroll bars to the whole sheet
+    limitScrollRanges();
+}
+
+void SheetView::limitScrollRanges(const QModelIndex &target)
+{
+    if (!model() || m_limitingScrollRanges) {
+        return;
+    }
+    m_limitingScrollRanges = true;
+    const Sheet *s = sheet();
+    const CellRange used = s ? s->usedRange() : CellRange();
+    const QModelIndex current = currentIndex();
+    const auto limit = [](QScrollBar *bar, const QHeaderView *header, std::initializer_list<int> sections, int viewportSize) {
+        int last = -1;
+        for (int section : sections) {
+            last = std::max(last, section);
+        }
+        const int end = last >= 0 ? header->sectionPosition(last) + header->sectionSize(last) : 0;
+        // The used range plus a screenful of empty cells (at least one screenful on an empty sheet).
+        int maximum = std::max(end, viewportSize);
+        maximum = std::max(maximum, bar->value()); // wherever the user scrolled to
+        if (bar->isSliderDown()) {
+            maximum = std::max(maximum, bar->maximum()); // don't move the handle under the mouse
+        }
+        maximum = std::min(maximum, std::max(0, header->length() - viewportSize));
+        if (bar->maximum() != maximum) {
+            bar->setRange(0, maximum);
+        }
+    };
+    limit(horizontalScrollBar(),
+          horizontalHeader(),
+          {used.isValid() ? used.right : -1, current.isValid() ? current.column() : -1, target.isValid() ? target.column() : -1},
+          viewport()->width());
+    limit(verticalScrollBar(),
+          verticalHeader(),
+          {used.isValid() ? used.bottom : -1, current.isValid() ? current.row() : -1, target.isValid() ? target.row() : -1},
+          viewport()->height());
+    m_limitingScrollRanges = false;
+}
+
+void SheetView::extendScrollRange(QScrollBar *source, Qt::Orientation orientation, int action)
+{
+    const int step = action == QAbstractSlider::SliderSingleStepAdd ? source->singleStep()
+        : action == QAbstractSlider::SliderPageStepAdd              ? source->pageStep()
+                                                                    : 0;
+    // Called from actionTriggered: value() is still the old position, sliderPosition() already
+    // clamped to the old end. Extend the range and move on by the full step.
+    if (step <= 0 || source->value() + step <= source->maximum()) {
+        return;
+    }
+    QScrollBar *bar = orientation == Qt::Horizontal ? horizontalScrollBar() : verticalScrollBar();
+    const QHeaderView *header = orientation == Qt::Horizontal ? horizontalHeader() : verticalHeader();
+    const int viewportSize = orientation == Qt::Horizontal ? viewport()->width() : viewport()->height();
+    bar->setMaximum(std::min(source->value() + step, std::max(0, header->length() - viewportSize)));
+    source->setSliderPosition(std::min(source->value() + step, source->maximum())); // a mirror follows the grid's range
 }
 
 Sheet *SheetView::sheet() const
@@ -493,6 +575,13 @@ void SheetView::connectOverlayHeaders(FrozenView *overlay)
 
 void SheetView::scrollTo(const QModelIndex &index, ScrollHint hint)
 {
+    limitScrollRanges(index); // make room to scroll to it
+    // Frozen panes scroll and restore below; shrink the ranges only once that's settled.
+    m_holdScrollRanges = true;
+    const auto release = qScopeGuard([this, index] {
+        m_holdScrollRanges = false;
+        limitScrollRanges(index);
+    });
     const Sheet *s = sheet();
     if (!s || (s->frozenRows() == 0 && s->frozenColumns() == 0) || !index.isValid()) {
         QTableView::scrollTo(index, hint);
@@ -1090,6 +1179,18 @@ void SheetView::wheelEvent(QWheelEvent *event)
         }
         event->accept();
         return;
+    }
+    // Wheeling on at the end of the scroll range scrolls further, as in Excel.
+    const bool horizontal = (event->modifiers() & Qt::ShiftModifier) || event->angleDelta().x() != 0;
+    const int delta = horizontal && event->angleDelta().x() != 0 ? event->angleDelta().x() : event->angleDelta().y();
+    if (delta < 0) {
+        QScrollBar *bar = horizontal ? horizontalScrollBar() : verticalScrollBar();
+        const QHeaderView *header = horizontal ? horizontalHeader() : verticalHeader();
+        const int viewportSize = horizontal ? viewport()->width() : viewport()->height();
+        const int distance = std::max(1, -delta / 120) * QApplication::wheelScrollLines() * bar->singleStep();
+        if (bar->value() + distance > bar->maximum()) {
+            bar->setMaximum(std::min(bar->value() + distance, std::max(0, header->length() - viewportSize)));
+        }
     }
     QTableView::wheelEvent(event);
 }
