@@ -5,21 +5,83 @@
 
 #include "ribbon.h"
 
-#include "gui/branding.h"
 #include "ribbongroup.h"
 
 #include <KLocalizedString>
+#include <KSeparator>
 
-#include <QApplication>
 #include <QEvent>
 #include <QHBoxLayout>
 #include <QMouseEvent>
 #include <QScrollArea>
 #include <QStackedWidget>
 #include <QStyle>
+#include <QStyleOptionTab>
+#include <QStylePainter>
 #include <QTabBar>
 #include <QToolButton>
 #include <QVBoxLayout>
+
+namespace
+{
+/**
+ * The File button, drawn exactly like an (unselected) ribbon tab, as in Excel.
+ * It stays a button: it opens the File view instead of selecting a page.
+ */
+class FileTab : public QToolButton
+{
+public:
+    FileTab(QTabBar *tabs, QWidget *parent)
+        : QToolButton(parent)
+        , m_tabs(tabs)
+    {
+        setAutoRaise(true);
+        setAttribute(Qt::WA_Hover);
+    }
+
+    QSize sizeHint() const override
+    {
+        // As QTabBar::tabSizeHint() computes it, so File matches the other tabs.
+        const QStyleOptionTab opt = tabOption();
+        const QSize text = fontMetrics().size(Qt::TextShowMnemonic, opt.text);
+        const int hframe = style()->pixelMetric(QStyle::PM_TabBarTabHSpace, &opt, m_tabs);
+        const int vframe = style()->pixelMetric(QStyle::PM_TabBarTabVSpace, &opt, m_tabs);
+        return style()->sizeFromContents(QStyle::CT_TabBarTab, &opt, QSize(text.width() + hframe, text.height() + vframe), m_tabs);
+    }
+    QSize minimumSizeHint() const override
+    {
+        return sizeHint();
+    }
+
+protected:
+    void paintEvent(QPaintEvent *) override
+    {
+        QStylePainter painter(this);
+        const QStyleOptionTab opt = tabOption();
+        // Drawn on behalf of the tab bar, so styles treat it like the other tabs.
+        style()->drawControl(QStyle::CE_TabBarTab, &opt, &painter, m_tabs);
+    }
+
+private:
+    QStyleOptionTab tabOption() const
+    {
+        QStyleOptionTab opt;
+        opt.initFrom(this);
+        opt.shape = QTabBar::RoundedNorth;
+        opt.documentMode = true;
+        opt.text = text();
+        opt.position = QStyleOptionTab::OnlyOneTab;
+        opt.selectedPosition = QStyleOptionTab::NotAdjacent;
+        opt.state &= ~QStyle::State_Selected;
+        if (isDown()) {
+            opt.state |= QStyle::State_Sunken;
+        }
+        return opt;
+    }
+
+    QTabBar *const m_tabs;
+};
+}
 
 RibbonPage::RibbonPage(QWidget *parent)
     : QWidget(parent)
@@ -53,26 +115,24 @@ Ribbon::Ribbon(QWidget *parent)
     m_tabRow->setContentsMargins(4, 0, 4, 0);
     m_tabRow->setSpacing(2);
 
-    // The File tab is a button in the accent colour, where Excel has its green File tab.
-    m_fileButton = new QToolButton(this);
-    m_fileButton->setText(i18nc("@action:button ribbon file tab", "&File"));
-    m_fileButton->setToolButtonStyle(Qt::ToolButtonTextOnly);
-    m_fileButton->setAutoRaise(true);
-    m_fileButton->setAutoFillBackground(true);
-    m_fileButton->setToolTip(i18nc("@info:tooltip", "Open, save, print and share your workbook"));
-    m_fileButton->setBackgroundRole(QPalette::Button);
-    m_fileButton->setForegroundRole(QPalette::ButtonText);
-    m_fileButton->setMinimumWidth(56);
-    updateFileButtonPalette();
-    connect(m_fileButton, &QToolButton::clicked, this, &Ribbon::fileButtonClicked);
-    m_tabRow->addWidget(m_fileButton);
-
     m_tabs = new QTabBar(this);
     m_tabs->setDrawBase(false);
     m_tabs->setExpanding(false);
     m_tabs->setDocumentMode(true);
     m_tabs->setUsesScrollButtons(true);
     m_tabs->installEventFilter(this);
+
+    // File looks like the first tab, as in Excel, set apart by a separator.
+    m_fileButton = new FileTab(m_tabs, this);
+    m_fileButton->setText(i18nc("@action:button ribbon file tab", "&File"));
+    m_fileButton->setToolTip(i18nc("@info:tooltip", "Open, save, print and share your workbook"));
+    connect(m_fileButton, &QToolButton::clicked, this, &Ribbon::fileButtonClicked);
+    m_tabRow->addWidget(m_fileButton);
+    auto *separator = new KSeparator(Qt::Vertical, this);
+    separator->setFixedHeight(fontMetrics().height());
+    m_tabRow->addSpacing(2);
+    m_tabRow->addWidget(separator, 0, Qt::AlignVCenter);
+    m_tabRow->addSpacing(2);
     m_tabRow->addWidget(m_tabs);
     m_tabRow->addStretch(1);
 
@@ -242,18 +302,4 @@ bool Ribbon::eventFilter(QObject *watched, QEvent *event)
         }
     }
     return QFrame::eventFilter(watched, event);
-}
-
-void Ribbon::changeEvent(QEvent *event)
-{
-    QFrame::changeEvent(event);
-    // Windows get ApplicationPaletteChange, child widgets PaletteChange.
-    if (event->type() == QEvent::PaletteChange || event->type() == QEvent::ApplicationPaletteChange) {
-        updateFileButtonPalette();
-    }
-}
-
-void Ribbon::updateFileButtonPalette()
-{
-    m_fileButton->setPalette(Branding::accentPalette(QApplication::palette()));
 }

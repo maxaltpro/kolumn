@@ -82,10 +82,8 @@ Q_SIGNALS:
 
 protected:
     bool eventFilter(QObject *watched, QEvent *event) override;
-    void changeEvent(QEvent *event) override;
 
 private:
-    void updateFileButtonPalette();
     void showTemporarily();
     /// Collapses groups from the right until the current page fits, like Office.
     void adaptToWidth();

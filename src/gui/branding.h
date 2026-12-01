@@ -9,8 +9,8 @@
 #include <QPalette>
 
 /**
- * The surfaces where Office applications show their brand colour (the File
- * tab and the File view's sidebar) use the colour scheme's accent instead:
+ * Where Office applications show their brand colour (the File view's
+ * sidebar), Kolumn uses the colour scheme's accent instead:
  * Plasma's accent colour, or green with Kolumn's Malachite scheme.
  * Kolumn has no colours of its own outside its icon and Malachite.
  */

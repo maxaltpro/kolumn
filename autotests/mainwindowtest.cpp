@@ -22,6 +22,7 @@
 #include <KSharedConfig>
 
 #include <KPageWidget>
+#include <KSeparator>
 #include <QApplication>
 #include <QBuffer>
 #include <QFile>
@@ -35,6 +36,7 @@
 #include <QSignalSpy>
 #include <QStackedWidget>
 #include <QStandardPaths>
+#include <QTabBar>
 #include <QTemporaryDir>
 #include <QTest>
 #include <QToolButton>
@@ -446,6 +448,24 @@ private Q_SLOTS:
         }
         recent.deleteGroup();
         recent.sync();
+    }
+
+    void fileLooksLikeATab()
+    {
+        auto *ribbon = m_window->findChild<Ribbon *>();
+        QToolButton *file = ribbon->fileButton();
+        auto *tabs = ribbon->findChild<QTabBar *>();
+        QVERIFY(tabs && tabs->count() > 1);
+        QCOMPARE(file->height(), tabs->tabRect(1).height()); // same height as the tabs
+        QVERIFY(file->x() + file->width() < tabs->x()); // separated from Home
+        auto *separator = ribbon->findChild<KSeparator *>();
+        QVERIFY(separator);
+        QVERIFY(separator->x() >= file->x() + file->width() && separator->x() + separator->width() <= tabs->x());
+        if (qEnvironmentVariableIsSet("RIBBON_SCREENSHOT")) {
+            QTest::mouseMove(m_view->viewport(), QPoint(300, 200)); // not hovering File
+            QTRY_VERIFY(!file->underMouse());
+            ribbon->grab(QRect(0, 0, 520, tabs->height() + 8)).save(qEnvironmentVariable("RIBBON_SCREENSHOT"));
+        }
     }
 
     void fileViewSidebarGap()

@@ -171,7 +171,8 @@ private Q_SLOTS:
 
     void accentSurfacesFollowTheScheme()
     {
-        // File button and File view sidebar: the scheme's accent, never a colour of Kolumn's own.
+        // The File view sidebar uses the scheme's accent, never a colour of Kolumn's own;
+        // the File button is a plain tab in the scheme's colours.
         QToolButton *fileButton = m_window->findChild<Ribbon *>()->fileButton();
         QListWidget *sidebar = nullptr;
         for (auto *list : m_window->findChild<Backstage *>()->findChildren<QListWidget *>()) {
@@ -191,13 +192,13 @@ private Q_SLOTS:
             QCOMPARE(view->palette().color(QPalette::Base), app.color(QPalette::Base));
             QCOMPARE(view->horizontalHeader()->palette().color(QPalette::Highlight), app.color(QPalette::Highlight));
             QCOMPARE(view->horizontalHeader()->palette().color(QPalette::Button), app.color(QPalette::Button));
+            QCOMPARE(fileButton->palette().resolveMask(), QPalette::ResolveMask(0));
+            QCOMPARE(fileButton->palette().color(QPalette::WindowText), app.color(QPalette::WindowText));
             for (const auto group : {QPalette::Active, QPalette::Inactive}) {
-                QCOMPARE(fileButton->palette().color(group, QPalette::Button), app.color(group, QPalette::Highlight));
-                QCOMPARE(fileButton->palette().color(group, QPalette::ButtonText), app.color(group, QPalette::HighlightedText));
                 QCOMPARE(sidebar->palette().color(group, QPalette::Base), app.color(group, QPalette::Highlight));
                 QCOMPARE(sidebar->palette().color(group, QPalette::Text), app.color(group, QPalette::HighlightedText));
             }
-            const bool green = fileButton->palette().color(QPalette::Active, QPalette::Button) == QColor(30, 123, 52);
+            const bool green = sidebar->palette().color(QPalette::Active, QPalette::Base) == QColor(30, 123, 52);
             QCOMPARE(green, id == ColorSchemes::MalachiteId);
         }
     }
