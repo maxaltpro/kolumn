@@ -112,6 +112,8 @@ target_sources(kolumngui PRIVATE
     gui/sheetview.h
     gui/statusbar.cpp
     gui/statusbar.h
+    gui/titlestrip.cpp
+    gui/titlestrip.h
     gui/trayicon.cpp
     gui/trayicon.h
     gui/welcomeview.cpp

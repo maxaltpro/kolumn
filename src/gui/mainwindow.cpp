@@ -20,6 +20,7 @@
 #include "sheettabbar.h"
 #include "sheetview.h"
 #include "statusbar.h"
+#include "titlestrip.h"
 #include "trayicon.h"
 #include "welcomeview.h"
 
@@ -58,6 +59,7 @@
 #include <QScrollBar>
 #include <QStackedWidget>
 #include <QStandardPaths>
+#include <QStyle>
 #include <QToolButton>
 #include <QUndoStack>
 #include <QVBoxLayout>
@@ -87,7 +89,7 @@ MainWindow::MainWindow(QWidget *parent)
     setAcceptDrops(true);
     setObjectName(QStringLiteral("MainWindow#"));
 
-    // The workspace: quick access row, ribbon, inline messages, formula bar, grid, status bar.
+    // The workspace: ribbon, inline messages, formula bar, grid, status bar.
     m_central = new QStackedWidget(this);
     m_workspace = new QWidget(m_central);
     auto *layout = new QVBoxLayout(m_workspace);
@@ -110,21 +112,12 @@ MainWindow::MainWindow(QWidget *parent)
     m_formulaBar = new FormulaBar(action(QStringLiteral("insert_function")), m_workspace);
     m_formulaBar->setVisible(KolumnSettings::showFormulaBar());
 
-    // Quick Access Toolbar and Search, the top row of Office windows.
-    auto *topRow = new QWidget(m_workspace);
-    auto *topLayout = new QHBoxLayout(topRow);
-    topLayout->setContentsMargins(4, 2, 4, 2);
-    topLayout->setSpacing(1);
+    // The title strip: Quick Access Toolbar, Search and Settings, coloured like the title bar.
+    m_titleStrip = new TitleStrip(this);
     for (const QString &name : {QStringLiteral("file_save"), QStringLiteral("edit_undo"), QStringLiteral("edit_redo")}) {
-        auto *button = new QToolButton(topRow);
-        button->setDefaultAction(action(name));
-        button->setAutoRaise(true);
-        button->setToolButtonStyle(Qt::ToolButtonIconOnly);
-        button->setAccessibleName(action(name)->iconText());
-        topLayout->addWidget(button);
+        m_titleStrip->addQuickAccessAction(action(name));
     }
-    topLayout->addStretch(1);
-    auto *search = new QLineEdit(topRow);
+    auto *search = new QLineEdit;
     search->setPlaceholderText(i18nc("@info:placeholder", "Search (Alt+Q)"));
     search->addAction(QIcon::fromTheme(QStringLiteral("search")), QLineEdit::LeadingPosition);
     search->setMaximumWidth(420);
@@ -133,11 +126,10 @@ MainWindow::MainWindow(QWidget *parent)
     search->setAccessibleName(i18nc("@info:whatsthis accessible name", "Search commands"));
     search->installEventFilter(this);
     search->setObjectName(QStringLiteral("commandSearch"));
-    topLayout->addWidget(search);
-    topLayout->addStretch(1);
+    m_titleStrip->setSearchWidget(search);
 
     // KDE's Settings menu, which a ribbon window has no menu bar for.
-    auto *settingsButton = new QToolButton(topRow);
+    auto *settingsButton = m_titleStrip->addTrailingButton();
     auto *settingsMenu = new QMenu(settingsButton);
     settingsMenu->addAction(action(QStringLiteral("colorscheme_menu")));
     settingsMenu->addSeparator();
@@ -149,12 +141,11 @@ MainWindow::MainWindow(QWidget *parent)
     settingsButton->setText(i18nc("@action:button settings menu", "Settings"));
     settingsButton->setToolTip(settingsButton->text());
     settingsButton->setAccessibleName(settingsButton->text());
-    settingsButton->setAutoRaise(true);
-    settingsButton->setToolButtonStyle(Qt::ToolButtonIconOnly);
     settingsButton->setObjectName(QStringLiteral("settingsMenuButton"));
-    topLayout->addWidget(settingsButton);
 
-    layout->addWidget(topRow);
+    // A little window colour between the title strip and the ribbon, so the selected tab's
+    // accent line doesn't run into the strip.
+    layout->addSpacing(style()->pixelMetric(QStyle::PM_LayoutVerticalSpacing) / 2);
     layout->addWidget(m_ribbon);
     layout->addWidget(m_message);
     layout->addWidget(m_formulaBar);
@@ -235,7 +226,21 @@ MainWindow::MainWindow(QWidget *parent)
         m_recentFiles->saveEntries(KSharedConfig::openConfig()->group(QStringLiteral("Recent Files")));
         m_welcome->setRecentUrls({});
     });
-    setCentralWidget(m_central);
+    // The title strip stays on top of the workbook and the File view, like the title bar it extends
+    // (the Quick Access Toolbar only applies to the workbook). The welcome page has no use for it.
+    auto *frame = new QWidget(this);
+    auto *frameLayout = new QVBoxLayout(frame);
+    frameLayout->setContentsMargins(0, 0, 0, 0);
+    frameLayout->setSpacing(0);
+    frameLayout->addWidget(m_titleStrip);
+    frameLayout->addWidget(m_central, 1);
+    const auto updateTitleStrip = [this] {
+        m_titleStrip->setVisible(m_central->currentWidget() != m_welcome);
+        m_titleStrip->setQuickAccessVisible(m_central->currentWidget() == m_workspace);
+    };
+    connect(m_central, &QStackedWidget::currentChanged, this, updateTitleStrip);
+    updateTitleStrip();
+    setCentralWidget(frame);
 
     setupRibbon();
     m_ribbon->updateHeight();

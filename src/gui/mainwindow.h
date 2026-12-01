@@ -39,6 +39,7 @@ class QDockWidget;
 class QStackedWidget;
 class QToolButton;
 class Ribbon;
+class TitleStrip;
 struct PageSetup;
 class Sheet;
 class SheetModel;
@@ -197,6 +198,7 @@ private:
     QStackedWidget *m_central;
     QWidget *m_workspace;
     Ribbon *m_ribbon;
+    TitleStrip *m_titleStrip;
     Backstage *m_backstage;
     WelcomeView *m_welcome;
     KMessageWidget *m_message;

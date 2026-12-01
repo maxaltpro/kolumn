@@ -12,6 +12,7 @@
 #include "gui/ribbon/ribbon.h"
 #include "gui/sheettabbar.h"
 #include "gui/sheetview.h"
+#include "gui/titlestrip.h"
 #include "gui/welcomeview.h"
 #include "io/documentio.h"
 #include "kolumnsettings.h"
@@ -438,6 +439,13 @@ private Q_SLOTS:
         auto *welcome = window->findChild<WelcomeView *>();
         QVERIFY(welcome && welcome->isVisible());
         QVERIFY(!window->findChild<SheetView *>()->isVisible());
+        // No title strip on the welcome page; it comes back with the workbook.
+        auto *strip = window->findChild<TitleStrip *>();
+        QVERIFY(!strip->isVisible());
+        clickNewWorkbook(welcome);
+        QTRY_VERIFY(strip->isVisible());
+        window->showStartScreen();
+        QVERIFY(!strip->isVisible());
         auto *list = welcome->findChild<QListView *>();
         QCOMPARE(list->model()->rowCount(), 2);
         QSet<QString> names;

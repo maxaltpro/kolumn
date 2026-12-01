@@ -8,6 +8,7 @@
 #include "gui/mainwindow.h"
 #include "gui/ribbon/ribbon.h"
 #include "gui/sheetview.h"
+#include "gui/titlestrip.h"
 #include "kolumnsettings.h"
 
 #include <KActionCollection>
@@ -240,6 +241,81 @@ private Q_SLOTS:
                 QTRY_VERIFY(!backstage->isVisible());
             }
         }
+    }
+
+    void titleStripMatchesTitleBar()
+    {
+        // The title strip continues the title bar: right under it, in its colours, for every scheme.
+        auto *strip = m_window->findChild<TitleStrip *>();
+        QVERIFY(strip);
+        m_window->resize(900, 560);
+        m_window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(m_window));
+        QCOMPARE(strip->mapTo(m_window, QPoint(0, 0)), QPoint(0, 0));
+        QCOMPARE(strip->width(), m_window->width());
+
+        const auto headerColor = [](const QString &id, const QString &group) {
+            const QString file = QStandardPaths::locate(QStandardPaths::GenericDataLocation, QStringLiteral("color-schemes/%1.colors").arg(id));
+            return KConfigGroup(KSharedConfig::openConfig(file, KConfig::SimpleConfig), group).readEntry("BackgroundNormal", QColor());
+        };
+        struct Expected {
+            QString id;
+            QColor active;
+            QColor inactive;
+        };
+        const QList<Expected> schemes = {
+            // Schemes with a Header colour set: the decoration uses it.
+            {QStringLiteral("BreezeLight"),
+             headerColor(QStringLiteral("BreezeLight"), QStringLiteral("Colors:Header")),
+             headerColor(QStringLiteral("BreezeLight"), QStringLiteral("Colors:Header][Inactive"))},
+            {QStringLiteral("BreezeDark"),
+             headerColor(QStringLiteral("BreezeDark"), QStringLiteral("Colors:Header")),
+             headerColor(QStringLiteral("BreezeDark"), QStringLiteral("Colors:Header][Inactive"))},
+            // Without one, [WM]: Malachite's green title bar.
+            {ColorSchemes::MalachiteId, QColor(30, 123, 52), QColor()},
+            {QString(), QColor(), QColor()},
+        };
+        for (const Expected &e : schemes) {
+            ColorSchemes::instance()->activate(e.id);
+            QCoreApplication::sendPostedEvents();
+            QCoreApplication::processEvents();
+            const TitleStrip::Colors colors = TitleStrip::titleBarColors();
+            if (e.active.isValid()) {
+                QCOMPARE(colors.activeBackground, e.active);
+            }
+            if (e.inactive.isValid()) {
+                QCOMPARE(colors.inactiveBackground, e.inactive);
+            }
+            const QPalette pal = strip->palette();
+            QCOMPARE(pal.color(QPalette::Active, QPalette::Window), colors.activeBackground);
+            QCOMPARE(pal.color(QPalette::Inactive, QPalette::Window), colors.inactiveBackground);
+            QCOMPARE(pal.color(QPalette::Active, QPalette::ButtonText), colors.activeForeground);
+            QVERIFY(strip->autoFillBackground());
+            // Only the title bar roles are set: the Search box keeps the scheme's field colours.
+            QCOMPARE(pal.color(QPalette::Base), qApp->palette().color(QPalette::Base));
+            // Malachite's dark icons would vanish on its green: they take the title bar's text colour.
+            // (The desktop's own scheme isn't checked: in test mode it reads an empty kdeglobals.)
+            if (!e.id.isEmpty()) {
+                QCOMPARE(strip->recolorsIcons(), e.id == ColorSchemes::MalachiteId);
+            }
+            if (qEnvironmentVariableIsSet("TITLESTRIP_SCREENSHOTS")) {
+                QTest::qWait(50);
+                m_window->grab(QRect(0, 0, m_window->width(), 120))
+                    .save(qEnvironmentVariable("TITLESTRIP_SCREENSHOTS") + u'/' + (e.id.isEmpty() ? QStringLiteral("default") : e.id) + QStringLiteral(".png"));
+            }
+        }
+
+        // The Quick Access Toolbar belongs to the workbook; the strip itself stays on the File view.
+        auto *quickAccess = strip->findChild<QWidget *>(QStringLiteral("quickAccessToolbar"));
+        QVERIFY(quickAccess->isVisible());
+        auto *ribbonTabs = m_window->findChild<Ribbon *>()->findChild<QTabBar *>(QString(), Qt::FindDirectChildrenOnly);
+        QTest::mouseClick(ribbonTabs, Qt::LeftButton, {}, ribbonTabs->tabRect(Ribbon::FileTab).center());
+        auto *backstage = m_window->findChild<Backstage *>();
+        QTRY_VERIFY(backstage->isVisible());
+        QVERIFY(strip->isVisible());
+        QVERIFY(!quickAccess->isVisible());
+        QTest::keyClick(backstage, Qt::Key_Escape);
+        QTRY_VERIFY(quickAccess->isVisible());
     }
 
     void restoreAndUnknownSchemes()
