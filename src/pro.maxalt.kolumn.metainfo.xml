@@ -13,6 +13,9 @@
     <name>Maxim Altoukhov</name>
   </developer>
   <update_contact>dev@maxalt.pro</update_contact>
+  <url type="homepage">https://github.com/maxaltpro/kolumn</url>
+  <url type="bugtracker">https://github.com/maxaltpro/kolumn/issues</url>
+  <url type="vcs-browser">https://github.com/maxaltpro/kolumn</url>
   <description>
     <p>Kolumn is a spreadsheet application for KDE Plasma. It opens and saves Excel workbooks (.xlsx) and OpenDocument spreadsheets (.ods), and its ribbon, keyboard shortcuts and behaviour will feel familiar to anyone who has used Microsoft Excel.</p>
     <p>Features:</p>

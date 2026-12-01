@@ -62,9 +62,9 @@ int main(int argc, char *argv[])
                      KAboutLicense::GPL_V3,
                      i18nc("@info:credit", "© 2026 Maxim Altoukhov"));
     about.addAuthor(i18nc("@info:credit", "Maxim Altoukhov"), i18nc("@info:credit", "Author and maintainer"), QStringLiteral("dev@maxalt.pro"));
+    about.setHomepage(QStringLiteral("https://github.com/maxaltpro/kolumn"));
     // Not a KDE project: KAboutData would otherwise send bug reports to bugs.kde.org.
-    // TODO: switch to the GitHub issues URL once the repository is public.
-    about.setBugAddress("dev@maxalt.pro");
+    about.setBugAddress("https://github.com/maxaltpro/kolumn/issues");
     about.setOrganizationDomain("maxalt.pro");
     about.setDesktopFileName(QStringLiteral("pro.maxalt.kolumn"));
     about.setProgramLogo(QIcon::fromTheme(QStringLiteral("pro.maxalt.kolumn")));
