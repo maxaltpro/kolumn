@@ -160,9 +160,33 @@ MainWindow::MainWindow(QWidget *parent)
     layout->addWidget(m_formulaBar);
     layout->addWidget(m_view, 1);
 
-    // Sheet tabs share the row with the horizontal scroll bar, as in Excel.
-    m_view->addScrollBarWidget(m_tabBar, Qt::AlignLeft);
-    m_view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOn);
+    // The sheet row under the grid, as in Excel: tabs (at their full height) and "+" on the
+    // left, the horizontal scroll bar taking the rest. The grid's own scroll bar stays the
+    // single source of truth (frozen panes follow it); the visible one mirrors it.
+    auto *sheetRow = new QWidget(m_workspace);
+    auto *sheetRowLayout = new QHBoxLayout(sheetRow);
+    sheetRowLayout->setContentsMargins(0, 0, 0, 0);
+    sheetRowLayout->setSpacing(0);
+    m_tabBar->setParent(sheetRow);
+    m_tabBar->setSizePolicy(QSizePolicy::Maximum, QSizePolicy::Fixed);
+    sheetRowLayout->addWidget(m_tabBar);
+    auto *hScroll = new QScrollBar(Qt::Horizontal, sheetRow);
+    hScroll->setObjectName(QStringLiteral("sheetScrollBar"));
+    hScroll->setMinimumWidth(fontMetrics().averageCharWidth() * 24);
+    sheetRowLayout->addWidget(hScroll, 1, Qt::AlignVCenter);
+    layout->addWidget(sheetRow);
+    QScrollBar *gridScroll = m_view->horizontalScrollBar();
+    const auto syncScroll = [hScroll, gridScroll] {
+        hScroll->setRange(gridScroll->minimum(), gridScroll->maximum());
+        hScroll->setPageStep(gridScroll->pageStep());
+        hScroll->setSingleStep(gridScroll->singleStep());
+        hScroll->setValue(gridScroll->value());
+    };
+    connect(gridScroll, &QScrollBar::rangeChanged, hScroll, syncScroll);
+    connect(gridScroll, &QScrollBar::valueChanged, hScroll, syncScroll);
+    connect(hScroll, &QScrollBar::valueChanged, gridScroll, &QScrollBar::setValue);
+    m_view->setHorizontalScrollBarPolicy(Qt::ScrollBarAlwaysOff);
+    syncScroll();
     m_view->viewport()->installEventFilter(this);
     m_view->installEventFilter(this);
 

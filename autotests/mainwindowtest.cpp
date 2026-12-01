@@ -10,6 +10,7 @@
 #include "gui/document.h"
 #include "gui/frozenview.h"
 #include "gui/ribbon/ribbon.h"
+#include "gui/sheettabbar.h"
 #include "gui/sheetview.h"
 #include "gui/welcomeview.h"
 #include "io/documentio.h"
@@ -716,6 +717,49 @@ private Q_SLOTS:
 
         clickNewWorkbook(welcome); // back to the workbook
         QVERIFY(m_view->isVisible());
+    }
+
+    void sheetRow()
+    {
+        auto *window = new MainWindow;
+        window->newDocument();
+        Workbook *wb = window->document()->workbook();
+        wb->appendSheet(QStringLiteral("Budget 2026"));
+        wb->appendSheet(QStringLiteral("Q1"));
+        wb->sheet(2)->setTabColor(QColor(0x70AD47));
+        auto *tabBar = window->findChild<SheetTabBar *>();
+        tabBar->rebuild();
+        window->resize(1000, 600);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+
+        // Tabs at their full height (they used to be squeezed into the scroll bar's row).
+        auto *tabs = tabBar->findChild<QTabBar *>();
+        QCOMPARE(tabs->count(), 3);
+        QVERIFY(tabs->height() >= tabs->sizeHint().height());
+        // "+" directly after the last tab.
+        auto *add = tabBar->findChild<QToolButton *>();
+        const int lastTabRight = tabs->mapTo(tabBar, tabs->tabRect(2).topRight()).x();
+        QVERIFY2(add->x() - lastTabRight <= 8, qPrintable(QString::number(add->x() - lastTabRight)));
+
+        // The visible scroll bar and the grid move together.
+        auto *view = window->findChild<SheetView *>();
+        auto *visible = window->findChild<QScrollBar *>(QStringLiteral("sheetScrollBar"));
+        QVERIFY(visible && visible->isVisible());
+        QVERIFY(!view->horizontalScrollBar()->isVisible());
+        visible->setValue(5);
+        QCOMPARE(view->horizontalScrollBar()->value(), 5);
+        view->horizontalScrollBar()->setValue(9);
+        QCOMPARE(visible->value(), 9);
+        QCOMPARE(visible->maximum(), view->horizontalScrollBar()->maximum());
+        view->horizontalScrollBar()->setValue(0);
+
+        if (qEnvironmentVariableIsSet("SHEETTABS_SCREENSHOT")) {
+            const QPoint bottomLeft = view->mapTo(window, QPoint(0, view->height() - 70));
+            window->grab(QRect(bottomLeft, QSize(window->width(), 100))).save(qEnvironmentVariable("SHEETTABS_SCREENSHOT"));
+        }
+        window->document()->workbook()->undoStack()->setClean();
+        delete window;
     }
 
     void cleanupTestCase()
