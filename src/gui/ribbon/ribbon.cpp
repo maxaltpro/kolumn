@@ -76,7 +76,11 @@ protected:
             QStyleOptionTab opt;
             initStyleOption(&opt, index);
             if (index == Ribbon::FileTab) {
-                opt.rect.setRight(gapRect(index).left() - 1);
+                // Styles paint each tab into the next by the overlap; the gap is no next tab.
+                opt.rect.setRight(gapRect(index).left() - 1 - style()->pixelMetric(QStyle::PM_TabBarTabOverlap, nullptr, this));
+                // The gap keeps File from touching Home: otherwise a style may stretch File under
+                // a selected Home (Breeze does, for its rounded corner), off-centring the separator.
+                opt.selectedPosition = QStyleOptionTab::NotAdjacent;
                 if (m_hoveringGap) {
                     opt.state &= ~QStyle::State_MouseOver;
                 }

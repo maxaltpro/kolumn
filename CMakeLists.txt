@@ -3,7 +3,7 @@
 
 cmake_minimum_required(VERSION 3.22)
 
-project(kolumn VERSION 0.1.17 LANGUAGES CXX)
+project(kolumn VERSION 0.1.18 LANGUAGES CXX)
 
 set(QT_MIN_VERSION "6.6.0")
 set(KF_MIN_VERSION "6.10.0")
