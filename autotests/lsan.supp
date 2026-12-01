@@ -1,0 +1,6 @@
+# SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
+# SPDX-License-Identifier: CC0-1.0
+#
+# LeakSanitizer suppressions for third-party process-lifetime caches.
+# Use with: LSAN_OPTIONS=suppressions=autotests/lsan.supp
+leak:libfontconfig.so

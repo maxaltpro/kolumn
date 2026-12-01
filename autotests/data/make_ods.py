@@ -1,0 +1,51 @@
+import zipfile, sys
+out = sys.argv[1]
+NS = 'xmlns:office="urn:oasis:names:tc:opendocument:xmlns:office:1.0" xmlns:style="urn:oasis:names:tc:opendocument:xmlns:style:1.0" xmlns:text="urn:oasis:names:tc:opendocument:xmlns:text:1.0" xmlns:table="urn:oasis:names:tc:opendocument:xmlns:table:1.0" xmlns:number="urn:oasis:names:tc:opendocument:xmlns:datastyle:1.0" xmlns:fo="urn:oasis:names:tc:opendocument:xmlns:xsl-fo-compatible:1.0" xmlns:svg="urn:oasis:names:tc:opendocument:xmlns:svg-compatible:1.0" xmlns:of="urn:oasis:names:tc:opendocument:xmlns:of:1.2" xmlns:config="urn:oasis:names:tc:opendocument:xmlns:config:1.0" xmlns:loext="urn:org:documentfoundation:names:experimental:office:xmlns:loext:1.0" xmlns:calcext="urn:org:documentfoundation:names:experimental:calc:xmlns:calcext:1.0"'
+styles = f'''<?xml version="1.0" encoding="UTF-8"?>
+<office:document-styles {NS} office:version="1.3"><office:font-face-decls><style:font-face style:name="Liberation Sans" svg:font-family="&apos;Liberation Sans&apos;" style:font-family-generic="swiss"/></office:font-face-decls>
+<office:styles><style:default-style style:family="table-cell"><style:paragraph-properties style:tab-stop-distance="1.25cm"/><style:text-properties style:font-name="Liberation Sans" fo:font-size="10pt"/></style:default-style>
+<number:number-style style:name="N0"><number:number number:min-integer-digits="1"/></number:number-style>
+<style:style style:name="Default" style:family="table-cell"/>
+<style:style style:name="Heading" style:family="table-cell" style:parent-style-name="Default"><style:text-properties fo:font-size="24pt" fo:font-weight="bold"/></style:style>
+</office:styles></office:document-styles>'''
+content = f'''<?xml version="1.0" encoding="UTF-8"?>
+<office:document-content {NS} office:version="1.3">
+<office:font-face-decls><style:font-face style:name="Liberation Sans" svg:font-family="&apos;Liberation Sans&apos;"/><style:font-face style:name="DejaVu Serif" svg:font-family="&apos;DejaVu Serif&apos;"/></office:font-face-decls>
+<office:automatic-styles>
+<style:style style:name="co1" style:family="table-column"><style:table-column-properties fo:break-before="auto" style:column-width="0.889in"/></style:style>
+<style:style style:name="co2" style:family="table-column"><style:table-column-properties fo:break-before="auto" style:column-width="1.8in"/></style:style>
+<style:style style:name="ro1" style:family="table-row"><style:table-row-properties style:row-height="0.178in" fo:break-before="auto" style:use-optimal-row-height="true"/></style:style>
+<style:style style:name="ro2" style:family="table-row"><style:table-row-properties style:row-height="0.4in" fo:break-before="auto" style:use-optimal-row-height="false"/></style:style>
+<style:style style:name="ta1" style:family="table" style:master-page-name="Default"><style:table-properties table:display="true" style:writing-mode="lr-tb"/></style:style>
+<number:number-style style:name="N2P0" style:volatile="true"><number:number number:decimal-places="2" number:min-decimal-places="2" number:min-integer-digits="1" number:grouping="true"/></number:number-style>
+<number:number-style style:name="N2"><style:text-properties fo:color="#ff0000"/><number:text>-</number:text><number:number number:decimal-places="2" number:min-decimal-places="2" number:min-integer-digits="1" number:grouping="true"/><style:map style:condition="value()&gt;=0" style:apply-style-name="N2P0"/></number:number-style>
+<number:date-style style:name="N37"><number:day number:style="long"/><number:text>.</number:text><number:month number:style="long"/><number:text>.</number:text><number:year number:style="long"/></number:date-style>
+<number:time-style style:name="N40"><number:hours number:style="long"/><number:text>:</number:text><number:minutes number:style="long"/></number:time-style>
+<number:percentage-style style:name="N11"><number:number number:decimal-places="1" number:min-decimal-places="1" number:min-integer-digits="1"/><number:text>%</number:text></number:percentage-style>
+<style:style style:name="ce1" style:family="table-cell" style:parent-style-name="Heading"><style:table-cell-properties style:text-align-source="fix" style:repeat-content="false"/><style:paragraph-properties fo:text-align="center"/></style:style>
+<style:style style:name="ce2" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="N2"/>
+<style:style style:name="ce3" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="N37"/>
+<style:style style:name="ce4" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="N40"/>
+<style:style style:name="ce5" style:family="table-cell" style:parent-style-name="Default" style:data-style-name="N11"><style:table-cell-properties fo:background-color="#ffff00" fo:border="0.06pt solid #000000"/></style:style>
+<style:style style:name="ce6" style:family="table-cell" style:parent-style-name="Default"><style:table-cell-properties fo:wrap-option="wrap" style:vertical-align="top"/><style:text-properties style:font-name="DejaVu Serif" fo:font-style="italic" fo:color="#2a6099"/></style:style>
+</office:automatic-styles>
+<office:body><office:spreadsheet><table:calculation-settings table:automatic-find-labels="false"/>
+<table:table table:name="Inventory" table:style-name="ta1">
+<table:table-column table:style-name="co2" table:default-cell-style-name="Default"/>
+<table:table-column table:style-name="co1" table:number-columns-repeated="1023" table:default-cell-style-name="Default"/>
+<table:table-row table:style-name="ro2"><table:table-cell table:style-name="ce1" office:value-type="string" calcext:value-type="string" table:number-columns-spanned="3" table:number-rows-spanned="1"><text:p>Stock  <text:s text:c="2"/>list</text:p></table:table-cell><table:covered-table-cell table:number-columns-repeated="2"/><table:table-cell table:number-columns-repeated="1021"/></table:table-row>
+<table:table-row table:style-name="ro1"><table:table-cell office:value-type="string"><text:p>Widget</text:p></table:table-cell><table:table-cell table:style-name="ce2" office:value-type="float" office:value="-1234.5"><text:p>-1,234.50</text:p></table:table-cell><table:table-cell table:style-name="ce3" office:value-type="date" office:date-value="2024-01-15"><text:p>15.01.2024</text:p></table:table-cell><table:table-cell table:style-name="ce4" office:value-type="time" office:time-value="PT13H30M00S"><text:p>13:30</text:p></table:table-cell><table:table-cell table:style-name="ce5" office:value-type="percentage" office:value="0.125"><text:p>12.5%</text:p></table:table-cell><table:table-cell table:number-columns-repeated="1019"/></table:table-row>
+<table:table-row table:style-name="ro1"><table:table-cell office:value-type="string"><text:p>Gadget</text:p></table:table-cell><table:table-cell table:style-name="ce2" office:value-type="float" office:value="99"><text:p>99.00</text:p></table:table-cell><table:table-cell table:number-columns-repeated="3"/><table:table-cell office:value-type="boolean" office:boolean-value="true"><text:p>TRUE</text:p></table:table-cell><table:table-cell table:number-columns-repeated="1018"/></table:table-row>
+<table:table-row table:style-name="ro1"><table:table-cell office:value-type="string"><text:p>Total</text:p></table:table-cell><table:table-cell table:style-name="ce2" table:formula="of:=SUM([.B2:.B3])" office:value-type="float" office:value="-1135.5"><text:p>-1,135.50</text:p></table:table-cell><table:table-cell table:formula="of:=IF([.B4]&lt;0;&quot;loss&quot;;&quot;ok&quot;)" office:value-type="string" office:string-value="loss"><text:p>loss</text:p></table:table-cell><table:table-cell table:number-columns-repeated="1021"/></table:table-row>
+<table:table-row table:style-name="ro2"><table:table-cell table:style-name="ce6" office:value-type="string"><text:p>Line one</text:p><text:p>Line <text:span>two</text:span></text:p></table:table-cell><table:table-cell table:number-columns-repeated="1023"/></table:table-row>
+<table:table-row table:style-name="ro1" table:number-rows-repeated="1048570"><table:table-cell table:number-columns-repeated="1024"/></table:table-row>
+<table:table-row table:style-name="ro1"><table:table-cell table:number-columns-repeated="1024"/></table:table-row>
+</table:table></office:spreadsheet></office:body></office:document-content>'''
+settings = f'''<?xml version="1.0" encoding="UTF-8"?>
+<office:document-settings {NS} office:version="1.3"><office:settings><config:config-item-set config:name="ooo:view-settings"><config:config-item-map-indexed config:name="Views"><config:config-item-map-entry><config:config-item config:name="ViewId" config:type="string">view1</config:config-item><config:config-item-map-named config:name="Tables"><config:config-item-map-entry config:name="Inventory"><config:config-item config:name="CursorPositionX" config:type="int">1</config:config-item><config:config-item config:name="CursorPositionY" config:type="int">3</config:config-item><config:config-item config:name="ZoomValue" config:type="int">110</config:config-item><config:config-item config:name="ShowGrid" config:type="boolean">false</config:config-item></config:config-item-map-entry></config:config-item-map-named></config:config-item-map-entry></config:config-item-map-indexed></config:config-item-set></office:settings></office:document-settings>'''
+manifest = '''<?xml version="1.0" encoding="UTF-8"?>
+<manifest:manifest xmlns:manifest="urn:oasis:names:tc:opendocument:xmlns:manifest:1.0" manifest:version="1.3"><manifest:file-entry manifest:full-path="/" manifest:version="1.3" manifest:media-type="application/vnd.oasis.opendocument.spreadsheet"/><manifest:file-entry manifest:full-path="content.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="styles.xml" manifest:media-type="text/xml"/><manifest:file-entry manifest:full-path="settings.xml" manifest:media-type="text/xml"/></manifest:manifest>'''
+with zipfile.ZipFile(out, 'w') as z:
+    z.writestr(zipfile.ZipInfo('mimetype'), 'application/vnd.oasis.opendocument.spreadsheet', compress_type=zipfile.ZIP_STORED)
+    for name, data in [('content.xml', content), ('styles.xml', styles), ('settings.xml', settings), ('META-INF/manifest.xml', manifest)]:
+        z.writestr(name, data, compress_type=zipfile.ZIP_DEFLATED)

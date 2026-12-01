@@ -1,0 +1,56 @@
+<?xml version="1.0" ?>
+<!DOCTYPE book PUBLIC "-//KDE//DTD DocBook XML V4.5-Based Variant V1.1//EN" "dtd/kdedbx45.dtd" [
+  <!ENTITY kolumn "<application>Kolumn</application>">
+  <!ENTITY % addindex "IGNORE">
+  <!ENTITY % English "INCLUDE">
+]>
+<!--
+    SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
+    SPDX-License-Identifier: GFDL-1.2-no-invariants-or-later
+-->
+<book id="kolumn" lang="&language;">
+<bookinfo>
+<title>The &kolumn; Handbook</title>
+<authorgroup>
+<author><personname><firstname>Maxim</firstname><surname>Altoukhov</surname></personname><email>dev@maxalt.pro</email></author>
+</authorgroup>
+<legalnotice>&FDLNotice;</legalnotice>
+<date>2026-12-01</date>
+<releaseinfo>0.1.0</releaseinfo>
+<abstract>
+<para>&kolumn; is a spreadsheet application for &plasma;. It reads and writes Excel workbooks (.xlsx) and OpenDocument spreadsheets (.ods).</para>
+</abstract>
+<keywordset>
+<keyword>KDE</keyword>
+<keyword>spreadsheet</keyword>
+<keyword>xlsx</keyword>
+<keyword>ods</keyword>
+</keywordset>
+</bookinfo>
+
+<chapter id="introduction">
+<title>Introduction</title>
+<para>&kolumn; organizes its commands on a ribbon with the tabs <guilabel>File</guilabel>, <guilabel>Home</guilabel>, <guilabel>Insert</guilabel>, <guilabel>Page Layout</guilabel>, <guilabel>Formulas</guilabel>, <guilabel>Data</guilabel>, <guilabel>Review</guilabel>, <guilabel>View</guilabel> and <guilabel>Help</guilabel>. If you have used Microsoft Excel, the commands are where you expect them, with the same names and keyboard shortcuts.</para>
+<para>Press <keycombo action="simul">&Alt;<keycap>Q</keycap></keycombo> to search for any command by name.</para>
+</chapter>
+
+<chapter id="editing">
+<title>Entering and editing data</title>
+<para>Select a cell and start typing to replace its contents, or press <keycap>F2</keycap> to edit them. Press <keycap>Enter</keycap> to confirm and move down, <keycap>Tab</keycap> to move right, <keycap>Esc</keycap> to cancel. <keycombo action="simul">&Ctrl;<keycap>Enter</keycap></keycombo> enters the same value into all selected cells.</para>
+<para>Formulas start with <literal>=</literal>. While typing a formula, click cells to insert their references. A tooltip shows the syntax of the function you are typing.</para>
+<para>Drag the small square at the corner of the selection (the fill handle) to continue a series such as 1, 2, 3 or Monday, Tuesday, or to copy formulas with adjusted references.</para>
+</chapter>
+
+<chapter id="integration">
+<title>Desktop integration</title>
+<para>&kolumn; uses the fonts, colors, icons and keyboard shortcut scheme configured in &systemsettings;. Cells that use a workbook's default font are shown in your desktop font; turn this off in <menuchoice><guimenu>File</guimenu><guimenuitem>Options</guimenuitem></menuchoice>.</para>
+<para>Files can be opened from and saved to any location supported by &kde;'s KIO, such as network shares or cloud storage.</para>
+</chapter>
+
+<chapter id="credits">
+<title>Credits and License</title>
+<para>Program copyright 2026 Maxim Altoukhov <email>dev@maxalt.pro</email></para>
+&underFDL;
+&underGPL;
+</chapter>
+</book>

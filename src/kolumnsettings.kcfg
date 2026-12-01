@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+    SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
+    SPDX-License-Identifier: CC0-1.0
+-->
+<kcfg xmlns="http://www.kde.org/standards/kcfg/1.0"
+      xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+      xsi:schemaLocation="http://www.kde.org/standards/kcfg/1.0 http://www.kde.org/standards/kcfg/1.0/kcfg.xsd">
+  <kcfgfile name="kolumnrc"/>
+
+  <group name="General">
+    <entry name="UseSystemFont" type="Bool">
+      <label>Display the document's default text in the desktop font</label>
+      <default>true</default>
+    </entry>
+    <entry name="DefaultSheetCount" type="Int">
+      <label>Number of sheets in a new workbook</label>
+      <default>1</default>
+      <min>1</min>
+      <max>255</max>
+    </entry>
+    <entry name="ShowStartScreen" type="Bool">
+      <label>Show the Home screen when Kolumn starts</label>
+      <default>true</default>
+    </entry>
+    <entry name="UserName" type="String">
+      <label>Author name stored in documents; empty to use the name of the user account</label>
+      <default></default>
+    </entry>
+  </group>
+
+  <group name="Editing">
+    <entry name="MoveAfterEnter" type="Bool">
+      <label>Move the selection after pressing Enter</label>
+      <default>true</default>
+    </entry>
+    <entry name="MoveAfterEnterDirection" type="Enum">
+      <label>Direction to move after pressing Enter</label>
+      <choices>
+        <choice name="Down"/>
+        <choice name="Right"/>
+        <choice name="Up"/>
+        <choice name="Left"/>
+      </choices>
+      <default>Down</default>
+    </entry>
+    <entry name="ShowFormulaTooltips" type="Bool">
+      <label>Show function syntax while typing formulas</label>
+      <default>true</default>
+    </entry>
+  </group>
+
+  <group name="Save">
+    <entry name="DefaultFormat" type="Enum">
+      <label>Default file format for new workbooks</label>
+      <choices>
+        <choice name="Xlsx"/>
+        <choice name="Ods"/>
+      </choices>
+      <default>Xlsx</default>
+    </entry>
+    <entry name="AutoRecoverEnabled" type="Bool">
+      <label>Save AutoRecover information</label>
+      <default>true</default>
+    </entry>
+    <entry name="AutoRecoverInterval" type="Int">
+      <label>AutoRecover interval in minutes</label>
+      <default>10</default>
+      <min>1</min>
+      <max>120</max>
+    </entry>
+  </group>
+
+  <group name="Integration">
+    <entry name="ShowTrayIcon" type="Bool">
+      <label>Show an icon in the system tray</label>
+      <whatsthis>The system tray icon gives quick access to recent workbooks and reports background activity such as AutoRecover failures.</whatsthis>
+      <default>false</default>
+    </entry>
+    <entry name="NotifyWhenInBackground" type="Bool">
+      <label>Send desktop notifications for events that happen while Kolumn is in the background</label>
+      <default>true</default>
+    </entry>
+    <entry name="WatchFilesForChanges" type="Bool">
+      <label>Warn when an open file is changed by another program</label>
+      <default>true</default>
+    </entry>
+  </group>
+
+  <group name="StatusBar">
+    <entry name="ShowAverage" type="Bool"><default>true</default></entry>
+    <entry name="ShowCount" type="Bool"><default>true</default></entry>
+    <entry name="ShowNumericalCount" type="Bool"><default>false</default></entry>
+    <entry name="ShowMinimum" type="Bool"><default>false</default></entry>
+    <entry name="ShowMaximum" type="Bool"><default>false</default></entry>
+    <entry name="ShowSum" type="Bool"><default>true</default></entry>
+  </group>
+
+  <group name="View">
+    <entry name="RibbonCollapsed" type="Bool">
+      <default>false</default>
+    </entry>
+    <entry name="ShowFormulaBar" type="Bool">
+      <default>true</default>
+    </entry>
+    <entry name="ColorScheme" type="String">
+      <label>Window color scheme: empty to follow the desktop, otherwise a color scheme id</label>
+      <default></default>
+    </entry>
+  </group>
+</kcfg>

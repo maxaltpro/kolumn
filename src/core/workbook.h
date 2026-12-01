@@ -1,0 +1,238 @@
+/*
+    SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
+    SPDX-License-Identifier: GPL-3.0-or-later
+*/
+
+#ifndef WORKBOOK_H
+#define WORKBOOK_H
+
+#include "cellformat.h"
+#include "sheet.h"
+
+#include <QDateTime>
+#include <QHash>
+#include <QList>
+#include <QObject>
+
+#include <functional>
+#include <memory>
+#include <vector>
+
+class QUndoStack;
+
+/**
+ * Document metadata (OOXML docProps/core.xml, ODF meta.xml).
+ */
+struct DocumentProperties {
+    QString title;
+    QString subject;
+    QString creator;
+    QString keywords;
+    QString description;
+    QString lastModifiedBy;
+    QDateTime created;
+    QDateTime modified;
+};
+
+/**
+ * A spreadsheet document: an ordered list of sheets, a shared table of cell
+ * formats, and an undo stack.
+ *
+ * All user-visible edits go through the editing API below, which records
+ * undo commands, recalculates formulas and emits change notifications.
+ */
+class Workbook : public QObject
+{
+    Q_OBJECT
+
+public:
+    /// A cell write as part of an undoable batch.
+    struct CellChange {
+        int row;
+        int column;
+        Cell cell;
+    };
+
+    /// Complete document state, used by structural undo commands.
+    struct State {
+        std::vector<std::shared_ptr<Sheet>> sheets;
+        std::vector<SheetData> data;
+    };
+
+    explicit Workbook(QObject *parent = nullptr);
+    ~Workbook() override;
+
+    /// Creates the usual new, empty workbook with one sheet.
+    void initializeEmpty();
+
+    // Sheets
+    int sheetCount() const
+    {
+        return int(m_sheets.size());
+    }
+    Sheet *sheet(int index) const;
+    int indexOf(const Sheet *sheet) const;
+    Sheet *sheetByName(const QString &name) const;
+    /// Appends a sheet without recording undo (for importers).
+    Sheet *appendSheet(const QString &name);
+    QString uniqueSheetName(const QString &base = QString()) const;
+    static bool isValidSheetName(const QString &name);
+
+    // Formats
+    const CellFormat &format(int styleId) const;
+    int internFormat(const CellFormat &format);
+    const QList<CellFormat> &formats() const
+    {
+        return m_formats;
+    }
+    const CellFormat &cellFormat(const Sheet *sheet, int row, int column) const;
+
+    // Evaluation
+    /// Returns the (evaluated) value of a cell.
+    Value cellValue(Sheet *sheet, int row, int column);
+    /// Recalculates all formulas and notifies views.
+    void recalculate();
+    QList<QPair<Sheet *, CellPosition>> circularReferences() const
+    {
+        return m_circular;
+    }
+    bool date1904() const
+    {
+        return m_date1904;
+    }
+    void setDate1904(bool enabled)
+    {
+        m_date1904 = enabled;
+    }
+
+    /**
+     * The document's default font ("Normal" style). Cells whose format leaves
+     * the font empty inherit it. For display, the desktop's general font is
+     * used instead when the setting "Use system font for default text" is on
+     * (the default), but the original name is preserved when saving.
+     */
+    QString defaultFontFamily() const
+    {
+        return m_defaultFontFamily;
+    }
+    void setDefaultFontFamily(const QString &family)
+    {
+        m_defaultFontFamily = family;
+    }
+    double defaultFontSize() const
+    {
+        return m_defaultFontSize;
+    }
+    void setDefaultFontSize(double size)
+    {
+        m_defaultFontSize = size;
+    }
+
+    // Metadata
+    DocumentProperties &properties()
+    {
+        return m_properties;
+    }
+    const DocumentProperties &properties() const
+    {
+        return m_properties;
+    }
+
+    QUndoStack *undoStack() const
+    {
+        return m_undoStack;
+    }
+
+    // ---- Undoable editing API ----
+
+    /// Writes a batch of cells as a single undo step.
+    void setCells(Sheet *sheet, const QList<CellChange> &changes, const QString &actionText);
+    /// Parses user input like Excel does and stores it in one cell.
+    void setCellInput(Sheet *sheet, int row, int column, const QString &input);
+    /// Modifies the format of every cell in the ranges as a single undo step.
+    void modifyFormat(Sheet *sheet, const QList<CellRange> &ranges, const std::function<void(CellFormat &)> &modifier, const QString &actionText);
+    /// Clears contents and/or formats.
+    enum class ClearMode {
+        All,
+        Contents,
+        Formats,
+    };
+    void clearCells(Sheet *sheet, const QList<CellRange> &ranges, ClearMode mode);
+
+    void insertRows(Sheet *sheet, int at, int count);
+    void removeRows(Sheet *sheet, int at, int count);
+    void insertColumns(Sheet *sheet, int at, int count);
+    void removeColumns(Sheet *sheet, int at, int count);
+
+    void setColumnWidths(Sheet *sheet, const QList<int> &columns, double width);
+    void setRowHeights(Sheet *sheet, const QList<int> &rows, double height);
+    void setColumnsHidden(Sheet *sheet, const QList<int> &columns, bool hidden);
+    void setRowsHidden(Sheet *sheet, const QList<int> &rows, bool hidden);
+    void mergeCells(Sheet *sheet, const CellRange &range, bool center);
+    void unmergeCells(Sheet *sheet, const CellRange &range);
+    void sortRange(Sheet *sheet, const CellRange &range, int keyColumn, bool ascending, bool hasHeader);
+
+    Sheet *insertSheet(int index, const QString &name = QString());
+    void removeSheet(Sheet *sheet);
+    void renameSheet(Sheet *sheet, const QString &name);
+    void moveSheet(Sheet *sheet, int newIndex);
+    void setSheetTabColor(Sheet *sheet, const QColor &color);
+    void setSheetHidden(Sheet *sheet, bool hidden);
+    /// Generic undoable change of sheet-level settings (page setup, gridlines…).
+    void modifySheet(Sheet *sheet, const std::function<void(Sheet *)> &modifier, const QString &actionText);
+
+    // Used by undo commands
+    State captureState() const;
+    void restoreState(const State &state);
+    void applyCellsRaw(Sheet *sheet, const QList<CellChange> &changes);
+
+Q_SIGNALS:
+    void cellsChanged(Sheet *sheet, const CellRange &range);
+    /// Geometry, merges or structure of a sheet changed; views should fully refresh.
+    void sheetLayoutChanged(Sheet *sheet);
+    void sheetsChanged();
+    void recalculated();
+
+private:
+    /// Performs @p operation on the whole document as one snapshot-based undo step.
+    void structuralChange(const QString &actionText, const std::function<void()> &operation);
+    void adjustFormulas(const std::function<QString(const QString &formula, const Sheet *formulaSheet)> &adjust);
+
+    // Dependency tracking for incremental recalculation
+    using CellKey = QPair<Sheet *, quint64>;
+    struct RangeDependency {
+        CellKey formula;
+        Sheet *sheet;
+        CellRange range;
+    };
+    void rebuildDependencies();
+    void indexFormula(Sheet *sheet, quint64 key);
+    void unindexFormula(const CellKey &formula);
+    /// Re-evaluates only the formulas that depend (transitively) on @p changed.
+    void recalculateDirty(const QList<CellKey> &changed);
+    Value evaluateCell(Sheet *sheet, int row, int column, Cell *cell);
+
+    std::vector<std::shared_ptr<Sheet>> m_sheets;
+    QList<CellFormat> m_formats;
+    QHash<CellFormat, int> m_formatIndex;
+    QUndoStack *m_undoStack;
+    DocumentProperties m_properties;
+    bool m_date1904 = false;
+    QString m_defaultFontFamily;
+    double m_defaultFontSize = 11.0;
+
+    quint32 m_generation = 1;
+    QSet<QPair<const Sheet *, quint64>> m_evaluating;
+    QList<QPair<Sheet *, CellPosition>> m_circular;
+    bool m_batchRecalc = false;
+
+    QHash<CellKey, QList<QPair<Sheet *, CellRange>>> m_precedents; ///< formula → what it references
+    QHash<CellKey, QSet<CellKey>> m_cellDependents; ///< single cell → formulas referencing it
+    QList<RangeDependency> m_rangeDependencies; ///< multi-cell references
+    QSet<CellKey> m_volatileCells; ///< formulas using NOW(), RAND(), …
+    bool m_dependenciesValid = false;
+
+    friend class FormulaEvaluator;
+};
+
+#endif // WORKBOOK_H

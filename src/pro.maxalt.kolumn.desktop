@@ -1,0 +1,23 @@
+# SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
+# SPDX-License-Identifier: CC0-1.0
+[Desktop Entry]
+Type=Application
+Name=Kolumn
+GenericName=Spreadsheet
+Comment=Create and edit Excel and OpenDocument spreadsheets
+Exec=kolumn %U
+Icon=pro.maxalt.kolumn
+Terminal=false
+MimeType=application/vnd.openxmlformats-officedocument.spreadsheetml.sheet;application/vnd.ms-excel.sheet.macroEnabled.12;application/vnd.openxmlformats-officedocument.spreadsheetml.template;application/vnd.oasis.opendocument.spreadsheet;application/vnd.oasis.opendocument.spreadsheet-template;
+Categories=Qt;KDE;Office;Spreadsheet;
+Keywords=spreadsheet;excel;xlsx;ods;calc;table;workbook;formula;
+StartupNotify=true
+StartupWMClass=kolumn
+X-DBUS-ServiceName=pro.maxalt.kolumn
+X-DBUS-StartupType=Unique
+InitialPreference=8
+Actions=NewWorkbook;
+
+[Desktop Action NewWorkbook]
+Name=New Workbook
+Exec=kolumn

@@ -1,0 +1,5 @@
+File=kolumnsettings.kcfg
+ClassName=KolumnSettings
+Singleton=true
+Mutators=true
+GlobalEnums=false

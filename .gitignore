@@ -1,0 +1,19 @@
+# SPDX-FileCopyrightText: None
+# SPDX-License-Identifier: CC0-1.0
+*~
+*.[oa]
+*.diff
+*.kate-swp
+*.orig
+*.user
+.*.swp
+/build*/
+/cmake-build*
+CMakeLists.txt.user*
+.clang-format
+/compile_commands.json
+.clangd
+.cache
+.idea
+.vscode
+.directory

@@ -1,0 +1,29 @@
+# SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
+# SPDX-License-Identifier: CC0-1.0
+[Global]
+IconName=pro.maxalt.kolumn
+Comment=Kolumn
+Name=Kolumn
+DesktopEntry=pro.maxalt.kolumn
+
+[Event/saveCompleted]
+Name=Workbook saved
+Comment=A workbook finished saving while Kolumn was in the background
+Action=Popup
+Urgency=Low
+
+[Event/saveFailed]
+Name=Saving failed
+Comment=A workbook could not be saved
+Action=Popup
+Urgency=Critical
+
+[Event/autoRecoverFailed]
+Name=AutoRecover failed
+Comment=AutoRecover information could not be saved
+Action=Popup
+
+[Event/fileChangedOnDisk]
+Name=File changed by another program
+Comment=An open workbook was modified outside of Kolumn
+Action=Popup

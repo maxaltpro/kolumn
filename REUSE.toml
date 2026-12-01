@@ -1,0 +1,13 @@
+version = 1
+
+[[annotations]]
+path = "po/**"
+precedence = "aggregate"
+SPDX-FileCopyrightText = "KDE Translators"
+SPDX-License-Identifier = "GPL-3.0-or-later"
+
+[[annotations]]
+path = ["**/*.kcfg", "**/*.kcfgc", "autotests/data/**"]
+precedence = "aggregate"
+SPDX-FileCopyrightText = "2026 Maxim Altoukhov <dev@maxalt.pro>"
+SPDX-License-Identifier = "CC0-1.0"
