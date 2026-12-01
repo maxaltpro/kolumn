@@ -5,36 +5,39 @@
 
 # Kolumn
 
-Kolumn is a spreadsheet application for KDE Plasma. It reads and writes
-Excel workbooks (`.xlsx`) and OpenDocument spreadsheets (`.ods`), and its
-ribbon, keyboard shortcuts and behaviour follow Microsoft Excel closely so it
-can be used as a drop-in replacement.
+> [!WARNING]
+> Kolumn is at an early stage: expect bugs, crashes and missing features, and
+> don't rely on it for important work yet. The most helpful contributions right
+> now are trying it out, [reporting bugs](https://github.com/maxaltpro/kolumn/issues)
+> and asking questions.
+
+Kolumn is a spreadsheet application for KDE Plasma that opens and saves Excel
+(`.xlsx`) and OpenDocument (`.ods`) files. It looks and works like Microsoft
+Excel, so it's easy to pick up if you're coming from Windows. It exists because
+Plasma has no spreadsheet that truly belongs there: KDE's own Calligra Sheets
+sees little development, and LibreOffice, even with its KDE look, still doesn't
+feel like the rest of your desktop.
 
 The name: *column* spelled the KDE way (and the Swedish word for it).
 
-## Desktop integration
+## At home on Plasma
 
-Kolumn is built on Qt 6 Widgets and KDE Frameworks 6 and uses them wherever
-possible instead of custom code:
-
-| Feature | Provided by |
-|---|---|
-| Fonts, colours, icons, widget style | Plasma platform theme, `QIcon::fromTheme`, KIconThemes, KGuiAddons (`KColorUtils`) |
-| Configurable shortcuts, command search (Alt+Q) | KXmlGui (`KActionCollection`, `KShortcutsDialog`), `KCommandBar` |
-| Standard actions (Open, Save, Undo, Zoom…) | `KStandardAction` |
-| Open/Save on any location, progress in Plasma | KIO, `KRecentDocument` |
-| Notifications | KNotifications (`kolumn.notifyrc`) |
-| System tray icon (opt-in, per the HIG) | KStatusNotifierItem |
-| Settings | KConfig/KConfigXT, `KConfigDialog` |
-| Symbol picker, colour and font choosers | `KCharSelect`, `KColorButton`, `KFontChooser` (KWidgetsAddons) |
-| Spell checking | Sonnet (optional) |
-| ZIP containers of `.xlsx`/`.ods` | KArchive |
-| Single instance, crash handling, session restore | KDBusAddons, KCrash, `KMainWindow` |
-| Handbook | KDocTools |
-
-The application icon is installed as `pro.maxalt.kolumn` into the hicolor
-fallback theme and always loaded through the icon theme, so custom icon
-themes can replace it.
+- Follows your color scheme, accent color, fonts, icons and widget style,
+  light or dark. Settings ▸ Window Color Scheme sets a different scheme for
+  Kolumn alone, including Malachite: a light scheme with a green title bar,
+  Kolumn's take on Excel's
+  ["Colorful" theme](https://support.microsoft.com/office/change-the-look-and-feel-of-microsoft-365-63e65e1c-08d4-4dea-820e-335f54672310).
+- Opens and saves files on any location Dolphin can reach (network shares,
+  SFTP, cloud storage), with progress shown in Plasma.
+- Workbooks you open show up in Plasma's recent documents.
+- Uses Plasma's notifications, and offers an optional system tray icon.
+- Every keyboard shortcut can be changed, and Alt+Q searches all commands.
+- Opening a file while Kolumn is running opens it in the running instance.
+  Windows come back after logging out and in again.
+- Spell checking uses your system dictionaries.
+- Crashes are reported through Plasma's crash reporter.
+- The handbook opens in KDE's Help Center.
+- Icon themes can restyle the application icon.
 
 ## Building
 
@@ -43,7 +46,7 @@ On KDE neon / Ubuntu 24.04:
 ```sh
 sudo apt install build-essential cmake ninja-build git clang-format \
     extra-cmake-modules qt6-base-dev qt6-svg-dev \
-    kf6-karchive-dev kf6-kconfig-dev kf6-kconfigwidgets-dev \
+    kf6-karchive-dev kf6-kcolorscheme-dev kf6-kconfig-dev kf6-kconfigwidgets-dev \
     kf6-kcoreaddons-dev kf6-kcrash-dev kf6-kdbusaddons-dev kf6-kguiaddons-dev \
     kf6-ki18n-dev kf6-kiconthemes-dev kf6-kio-dev kf6-knotifications-dev \
     kf6-kstatusnotifieritem-dev kf6-kwidgetsaddons-dev \
@@ -55,30 +58,18 @@ ctest --test-dir build --output-on-failure
 cmake --install build
 ```
 
-## Source layout
-
-Follows the conventions of KDE applications such as Dolphin, Ark and
-KDE Partition Manager (lowercase file names, one class per file, KConfigXT,
-ECM, `kde_clang_format`, REUSE licensing):
-
-```
-src/core/          document model, formula engine, number formats (no widgets)
-src/core/formula/  tokenizer, parser, evaluator, function library
-src/io/            .xlsx and .ods readers and writers
-src/gui/           main window, sheet view, formula bar, backstage, printing
-src/gui/ribbon/    the Office-style ribbon
-src/gui/dialogs/   Format Cells, Insert Function, Paste Special, Options
-autotests/         unit and round-trip tests
-icons/             application icon
-doc/               handbook
-```
-
-## Coding style
-
-KDE Frameworks coding style, enforced with clang-format through ECM:
-`cmake --build build --target clang-format`. A git pre-commit hook is
-installed by CMake.
+Contributing: see [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## License
 
-GPL-3.0-or-later. See `LICENSES/` and the SPDX headers in each file.
+Kolumn is free software under the GPL 3.0 or later. Some files that aren't
+program code use other licenses, such as the icon (derived from Breeze), the
+handbook and the build scripts. Each file states its license in its header, and
+the full license texts are in [`LICENSES/`](LICENSES/).
+
+## Trademarks
+
+Microsoft, Excel and Windows are trademarks of the Microsoft group of companies.
+KDE and Plasma are trademarks of KDE e.V. LibreOffice is a trademark of The
+Document Foundation. Kolumn is an independent project and is not affiliated
+with, sponsored or endorsed by any of them.
