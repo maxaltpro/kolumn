@@ -848,6 +848,33 @@ private Q_SLOTS:
         m_view->setCurrentCell({0, 0});
     }
 
+    void rowHeaderFitsRowNumbers()
+    {
+        // As narrow as the row numbers on screen, growing as longer ones scroll into view (as in Microsoft Excel).
+        QHeaderView *rows = m_view->verticalHeader();
+        m_view->setCurrentCell({0, 0});
+        QTRY_COMPARE(m_view->verticalScrollBar()->value(), 0);
+        const int narrow = rows->width();
+        QVERIFY(narrow < QFontMetrics(rows->font()).horizontalAdvance(QStringLiteral("1048576")));
+
+        m_view->setCurrentCell({99999, 0});
+        QTRY_VERIFY(rows->width() > narrow);
+        QCOMPARE(m_view->viewport()->x(), rows->width() + m_view->frameWidth());
+
+        // Frozen panes keep their row header lined up with the grid's.
+        action("freeze_top_row")->trigger();
+        const QList<FrozenView *> overlays = m_view->findChildren<FrozenView *>();
+        QCOMPARE(overlays.size(), 1);
+        QCOMPARE(overlays.first()->verticalHeader()->width(), rows->width());
+
+        m_view->setCurrentCell({0, 0});
+        m_view->scrollToTop();
+        QTRY_COMPARE(rows->width(), narrow);
+        QCOMPARE(overlays.first()->verticalHeader()->width(), narrow);
+        action("freeze_panes")->trigger(); // unfreeze
+        QTRY_COMPARE(m_view->findChildren<FrozenView *>().size(), 0);
+    }
+
     void cleanupTestCase()
     {
         m_window->document()->workbook()->undoStack()->setClean();

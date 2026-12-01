@@ -170,6 +170,9 @@ private:
     QRect fillHandleRect() const;
     void autoFitRows();
     void updateHeaderFonts();
+    /// The row header's width for the row numbers currently on screen.
+    int rowHeaderWidth() const;
+    void updateRowHeaderWidth();
     void updateSelectionPalette();
     QList<QPair<int, int>> computeRowSpills(int row) const;
 

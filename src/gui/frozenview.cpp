@@ -82,7 +82,7 @@ void FrozenView::syncLayout()
     v->setVisible(mv->isVisible());
     // Headers must line up exactly with the main grid.
     h->setFixedHeight(mh->height());
-    v->setFixedWidth(mv->width());
+    v->setFixedWidth(mv->minimumWidth()); // set by SheetView::updateRowHeaderWidth()
 
     h->setDefaultSectionSize(mh->defaultSectionSize());
     v->setDefaultSectionSize(mv->defaultSectionSize());

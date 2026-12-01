@@ -24,6 +24,7 @@
 #include <QPainter>
 #include <QScopeGuard>
 #include <QScrollBar>
+#include <QStyle>
 #include <QWheelEvent>
 
 #include <cmath>
@@ -74,7 +75,7 @@ protected:
         p.setBrush(m_button->underMouse() && m_button->isEnabled() ? pal.color(QPalette::Highlight)
                                                                    : KColorUtils::mix(pal.color(QPalette::Button), pal.color(QPalette::ButtonText), 0.45));
         const QRectF r = QRectF(rect()).adjusted(0, 0, -3, -3);
-        const qreal size = std::min(r.width(), r.height()) * 0.55;
+        const qreal size = std::min(r.width(), r.height()) * 0.75; // large, like Microsoft Excel's
         const QPolygonF triangle({QPointF(r.right(), r.bottom() - size), QPointF(r.right(), r.bottom()), QPointF(r.right() - size, r.bottom())});
         p.drawPolygon(triangle);
     }
@@ -120,6 +121,9 @@ SheetView::SheetView(QWidget *parent)
             extendScrollRange(bar, orientation, action);
         });
         connect(bar, &QAbstractSlider::valueChanged, this, [this, bar] {
+            if (bar == verticalScrollBar() && verticalHeader()->width() != rowHeaderWidth()) {
+                updateGeometries(); // longer or shorter row numbers came into view
+            }
             if (!bar->isSliderDown() && !m_holdScrollRanges) {
                 limitScrollRanges(); // shrink back after scrolling back
             }
@@ -208,8 +212,10 @@ void SheetView::setSheetModel(SheetModel *model)
 
 void SheetView::updateGeometries()
 {
+    updateRowHeaderWidth();
     QTableView::updateGeometries(); // sets the scroll bars to the whole sheet
     limitScrollRanges();
+    updateFrozenGeometry(); // the viewport moves when the row header changes width
 }
 
 void SheetView::limitScrollRanges(const QModelIndex &target)
@@ -334,8 +340,37 @@ void SheetView::updateHeaderFonts()
     font.setPointSizeF(font.pointSizeF() * m_zoom / 100.0);
     horizontalHeader()->setFont(font);
     verticalHeader()->setFont(font);
-    const QFontMetrics fm(font);
-    verticalHeader()->setMinimumWidth(fm.horizontalAdvance(QStringLiteral("1048576")) + 8);
+    updateGeometries();
+}
+
+int SheetView::rowHeaderWidth() const
+{
+    const QHeaderView *header = verticalHeader();
+    int last = header->logicalIndexAt(viewport()->height() - 1);
+    if (last < 0) {
+        last = header->count() - 1;
+    }
+    // Wide enough for the row numbers on screen (at least three digits), growing as
+    // longer numbers scroll into view, like Microsoft Excel's.
+    const int digits = std::max(3, int(QString::number(last + 1).size()));
+    const QFontMetrics fm(header->font());
+    const int margin = style()->pixelMetric(QStyle::PM_HeaderMargin, nullptr, header);
+    return fm.horizontalAdvance(QString(digits, QLatin1Char('0'))) + 2 * margin + 2;
+}
+
+void SheetView::updateRowHeaderWidth()
+{
+    QHeaderView *header = verticalHeader();
+    const int width = rowHeaderWidth();
+    if (header->minimumWidth() == width && header->maximumWidth() == width) {
+        return;
+    }
+    header->setFixedWidth(width);
+    for (FrozenView *v : {m_frozenTop.data(), m_frozenLeft.data(), m_frozenCorner.data()}) {
+        if (v) {
+            v->verticalHeader()->setFixedWidth(width);
+        }
+    }
 }
 
 void SheetView::applyLayout()
