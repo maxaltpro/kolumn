@@ -15,6 +15,7 @@ class Document;
 class QAction;
 class QLabel;
 class QListWidget;
+class QListWidgetItem;
 class QPrinter;
 class QPrintPreviewWidget;
 class QStackedWidget;
@@ -89,9 +90,11 @@ private:
     void refreshInfo();
     void refreshPreview();
     void updateNavPalette();
+    void updateNavSpacer();
 
     Actions m_actions;
     QListWidget *m_nav;
+    QListWidgetItem *m_navSpacer;
     QWidget *m_navFrame; ///< Clips m_nav while it slides in.
     QVariantAnimation *m_navAnimation;
     QStackedWidget *m_pages;

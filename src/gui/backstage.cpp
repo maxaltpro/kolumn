@@ -124,9 +124,9 @@ Backstage::Backstage(const Actions &actions, QWidget *parent)
     addNav(QIcon::fromTheme(QStringLiteral("document-print")), i18nc("@action backstage page", "Print"), int(Page::Print), nullptr);
     addNav(QIcon::fromTheme(QStringLiteral("document-export")), i18nc("@action backstage page", "Export"), int(Page::Export), nullptr);
     addNav(QIcon::fromTheme(QStringLiteral("document-close")), i18nc("@action backstage", "Close"), -1, actions.close);
-    auto *spacer = new QListWidgetItem(m_nav);
-    spacer->setFlags(Qt::NoItemFlags);
-    spacer->setSizeHint(QSize(0, 120));
+    // Empty space that pushes Options to the bottom, as in Excel (sized in updateNavSpacer()).
+    m_navSpacer = new QListWidgetItem(m_nav);
+    m_navSpacer->setFlags(Qt::NoItemFlags);
     addNav(QIcon::fromTheme(QStringLiteral("configure")), i18nc("@action backstage", "Options"), -1, actions.options);
     layout->addWidget(m_navFrame);
 
@@ -140,6 +140,9 @@ Backstage::Backstage(const Actions &actions, QWidget *parent)
     layout->addWidget(m_pages, 1);
 
     connect(m_nav, &QListWidget::itemClicked, this, [this](QListWidgetItem *item) {
+        if (!(item->flags() & Qt::ItemIsEnabled)) {
+            return; // the spacer: Qt reports clicks on disabled items too
+        }
         const int page = item->data(PageRole).toInt();
         auto *action = qobject_cast<QAction *>(item->data(ActionRole).value<QObject *>());
         if (page == -2) {
@@ -511,6 +514,7 @@ bool Backstage::eventFilter(QObject *watched, QEvent *event)
 {
     if (watched == m_navFrame && event->type() == QEvent::Resize) {
         m_nav->setGeometry(m_navFrame->width() - NavWidth, 0, NavWidth, m_navFrame->height());
+        updateNavSpacer();
     }
     return QWidget::eventFilter(watched, event);
 }
@@ -519,4 +523,18 @@ void Backstage::updateNavPalette()
 {
     // The accent colour, like the File button (see Branding).
     m_nav->setPalette(Branding::accentPalette(QApplication::palette()));
+}
+
+void Backstage::updateNavSpacer()
+{
+    int used = 0;
+    for (int row = 0; row < m_nav->count(); ++row) {
+        if (m_nav->item(row) != m_navSpacer) {
+            used += m_nav->item(row)->sizeHint().height();
+        }
+    }
+    const int height = std::max(0, m_nav->viewport()->height() - used);
+    if (m_navSpacer->sizeHint().height() != height) {
+        m_navSpacer->setSizeHint(QSize(0, height));
+    }
 }

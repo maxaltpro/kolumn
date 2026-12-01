@@ -33,6 +33,7 @@
 #include <QScrollBar>
 #include <QSet>
 #include <QSignalSpy>
+#include <QStackedWidget>
 #include <QStandardPaths>
 #include <QTemporaryDir>
 #include <QTest>
@@ -445,6 +446,50 @@ private Q_SLOTS:
         }
         recent.deleteGroup();
         recent.sync();
+    }
+
+    void fileViewSidebarGap()
+    {
+        auto *backstage = m_window->findChild<Backstage *>();
+        QListWidget *sidebar = nullptr;
+        for (auto *list : backstage->findChildren<QListWidget *>()) {
+            if (list->accessibleName() == i18nc("@info:whatsthis accessible name", "File menu")) {
+                sidebar = list;
+            }
+        }
+        QVERIFY(sidebar);
+        m_window->resize(1000, 800);
+        m_window->findChild<Ribbon *>()->fileButton()->click();
+        backstage->showPage(Backstage::Page::Info);
+        QTRY_COMPARE(sidebar->parentWidget()->width(), sidebar->width());
+        auto *pages = backstage->findChild<QStackedWidget *>(QString(), Qt::FindDirectChildrenOnly);
+        QVERIFY(pages);
+        const int infoPage = pages->currentIndex();
+
+        int gap = -1;
+        for (int row = 0; row < sidebar->count(); ++row) {
+            if (sidebar->item(row)->flags() == Qt::NoItemFlags) {
+                gap = row;
+            }
+        }
+        QVERIFY(gap >= 0);
+        // Clicking the empty space between Close and Options does nothing (it used to open Home).
+        const QRect gapRect = sidebar->visualItemRect(sidebar->item(gap));
+        QVERIFY(gapRect.height() > 40);
+        QTest::mouseClick(sidebar->viewport(), Qt::LeftButton, {}, gapRect.center());
+        QCOMPARE(pages->currentIndex(), infoPage);
+        QVERIFY(backstage->isVisible());
+
+        // The gap fills the sidebar, so Options sits at the bottom as in Excel.
+        const QRect options = sidebar->visualItemRect(sidebar->item(sidebar->count() - 1));
+        QCOMPARE(sidebar->item(sidebar->count() - 1)->text(), i18nc("@action backstage", "Options"));
+        QVERIFY2(sidebar->viewport()->height() - options.bottom() <= 2, qPrintable(QString::number(sidebar->viewport()->height() - options.bottom())));
+        if (qEnvironmentVariableIsSet("SIDEBAR_SCREENSHOT")) {
+            m_window->grab().save(qEnvironmentVariable("SIDEBAR_SCREENSHOT"));
+        }
+        QTest::keyClick(sidebar, Qt::Key_Escape);
+        QTRY_VERIFY(!backstage->isVisible());
+        m_view->setFocus();
     }
 
     void cleanupTestCase()
