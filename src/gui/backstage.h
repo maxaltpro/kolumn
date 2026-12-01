@@ -56,6 +56,11 @@ public:
     void setRecentUrls(const QList<QUrl> &urls);
     void setDocument(Document *document, Sheet *currentSheet);
 
+    /// Slides the sidebar in (also done when shown). Reverses a slide-out in progress.
+    void slideIn();
+    /// Slides the sidebar out, then emits slidOut(). Reverses a slide-in in progress.
+    void slideOut();
+
 Q_SIGNALS:
     void backRequested();
     void newWorkbookRequested();
@@ -63,6 +68,8 @@ Q_SIGNALS:
     void exportPdfRequested();
     void changeFileTypeRequested(DocumentIO::Format format);
     void pageSetupChanged();
+    /// The sidebar has slid out: the view can be switched away now.
+    void slidOut();
 
 protected:
     void keyPressEvent(QKeyEvent *event) override;

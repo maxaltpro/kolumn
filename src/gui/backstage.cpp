@@ -95,6 +95,11 @@ Backstage::Backstage(const Actions &actions, QWidget *parent)
     connect(m_navAnimation, &QVariantAnimation::valueChanged, m_navFrame, [this](const QVariant &value) {
         m_navFrame->setFixedWidth(value.toInt());
     });
+    connect(m_navAnimation, &QVariantAnimation::finished, this, [this] {
+        if (m_navAnimation->direction() == QAbstractAnimation::Backward) {
+            Q_EMIT slidOut();
+        }
+    });
     QFont navFont = m_nav->font();
     navFont.setPointSizeF(navFont.pointSizeF() * 1.1);
     m_nav->setFont(navFont);
@@ -454,14 +459,42 @@ void Backstage::keyPressEvent(QKeyEvent *event)
 void Backstage::showEvent(QShowEvent *event)
 {
     QWidget::showEvent(event);
-    const int duration = longAnimationDuration();
     m_navAnimation->stop();
+    slideIn();
+}
+
+void Backstage::slideIn()
+{
+    if (m_navAnimation->state() == QAbstractAnimation::Running) {
+        m_navAnimation->setDirection(QAbstractAnimation::Forward); // turn around where it is
+        return;
+    }
+    const int duration = longAnimationDuration();
     if (duration == 0) {
         m_navFrame->setFixedWidth(NavWidth);
         return;
     }
     m_navFrame->setFixedWidth(0);
     m_navAnimation->setDuration(duration);
+    m_navAnimation->setDirection(QAbstractAnimation::Forward);
+    m_navAnimation->start();
+}
+
+void Backstage::slideOut()
+{
+    // Played backwards, the slide-in's ease-out becomes an ease-in: exits accelerate.
+    if (m_navAnimation->state() == QAbstractAnimation::Running) {
+        m_navAnimation->setDirection(QAbstractAnimation::Backward);
+        return;
+    }
+    const int duration = longAnimationDuration();
+    if (duration == 0) {
+        m_navFrame->setFixedWidth(0);
+        Q_EMIT slidOut();
+        return;
+    }
+    m_navAnimation->setDuration(duration);
+    m_navAnimation->setDirection(QAbstractAnimation::Backward);
     m_navAnimation->start();
 }
 

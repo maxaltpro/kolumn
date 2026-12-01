@@ -172,6 +172,7 @@ MainWindow::MainWindow(QWidget *parent)
     backstageActions.print = action(QStringLiteral("file_print"));
     m_backstage = new Backstage(backstageActions, m_central);
     m_central->addWidget(m_backstage);
+    connect(m_backstage, &Backstage::slidOut, this, &MainWindow::showWorkspace);
 
     // Kate-style welcome page, shown at startup in front of a blank workbook.
     m_welcome = new WelcomeView(m_central);
@@ -877,13 +878,23 @@ void MainWindow::showBackstage(bool show)
         m_recentFiles->loadEntries(KSharedConfig::openConfig()->group(QStringLiteral("Recent Files")));
         m_backstage->setRecentUrls(m_recentFiles->urls());
         m_backstage->setDocument(m_document, m_sheet);
+        if (m_central->currentWidget() == m_backstage) {
+            m_backstage->slideIn(); // still visible while sliding out: turn around
+        }
         m_central->setCurrentWidget(m_backstage);
         statusBar()->hide();
+    } else if (m_central->currentWidget() == m_backstage && m_backstage->isVisible()) {
+        m_backstage->slideOut(); // continues in showWorkspace()
     } else {
-        m_central->setCurrentWidget(m_workspace);
-        statusBar()->show();
-        m_view->setFocus();
+        showWorkspace();
     }
+}
+
+void MainWindow::showWorkspace()
+{
+    m_central->setCurrentWidget(m_workspace);
+    statusBar()->show();
+    m_view->setFocus();
 }
 
 void MainWindow::showStartScreen()

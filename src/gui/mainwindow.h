@@ -123,6 +123,8 @@ private:
     void filePrint();
     void exportPdf();
     void showBackstage(bool show);
+    /// Switches to the workbook (after the File view has slid out).
+    void showWorkspace();
     void showSettings();
 
     // Editing commands (mainwindowcommands.cpp)

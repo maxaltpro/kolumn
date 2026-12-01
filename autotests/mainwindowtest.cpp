@@ -314,7 +314,7 @@ private Q_SLOTS:
         delete dialog;
     }
 
-    void fileViewSidebarSlidesIn()
+    void fileViewSidebarSlides()
     {
         auto *backstage = m_window->findChild<Backstage *>();
         QListWidget *sidebar = nullptr;
@@ -331,8 +331,34 @@ private Q_SLOTS:
         QTRY_COMPARE(frame->width(), sidebar->width());
         QCOMPARE(sidebar->x(), 0);
         QCOMPARE(sidebar->width(), 180);
+
+        // Closing slides out first, then switches back to the workbook.
+        QTest::keyClick(sidebar, Qt::Key_Escape);
+        QVERIFY(backstage->isVisible());
+        QTRY_VERIFY(frame->width() < sidebar->width());
+        QTRY_VERIFY(!backstage->isVisible());
+        QVERIFY(m_view->isVisible());
+
+        // Changing one's mind halfway turns the animation around, in both directions.
+        m_window->findChild<Ribbon *>()->fileButton()->click();
+        QTRY_VERIFY(frame->width() > 0);
+        QTest::keyClick(sidebar, Qt::Key_Escape);
+        m_window->findChild<Ribbon *>()->fileButton()->click();
+        QTRY_COMPARE(frame->width(), sidebar->width());
+        QVERIFY(backstage->isVisible());
         QTest::keyClick(sidebar, Qt::Key_Escape);
         QTRY_VERIFY(!backstage->isVisible());
+
+        // Plasma's "Instant" animation speed: no sliding either way.
+        KConfigGroup kde = KSharedConfig::openConfig(QStringLiteral("kdeglobals"), KConfig::NoGlobals)->group(QStringLiteral("KDE"));
+        kde.writeEntry("AnimationDurationFactor", 0.0);
+        kde.sync();
+        m_window->findChild<Ribbon *>()->fileButton()->click();
+        QCOMPARE(frame->width(), sidebar->width());
+        QTest::keyClick(sidebar, Qt::Key_Escape);
+        QVERIFY(!backstage->isVisible());
+        kde.deleteEntry("AnimationDurationFactor");
+        kde.sync();
         m_view->setFocus();
     }
 
