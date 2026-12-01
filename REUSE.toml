@@ -7,7 +7,7 @@ SPDX-FileCopyrightText = "KDE Translators"
 SPDX-License-Identifier = "GPL-3.0-or-later"
 
 [[annotations]]
-path = ["**/*.kcfg", "**/*.kcfgc", "autotests/data/**"]
+path = ["**/*.kcfg", "**/*.kcfgc", "autotests/data/**", "doc/screenshots/**"]
 precedence = "aggregate"
 SPDX-FileCopyrightText = "2026 Maxim Altoukhov <dev@maxalt.pro>"
 SPDX-License-Identifier = "CC0-1.0"

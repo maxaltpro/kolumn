@@ -20,6 +20,8 @@ feel like the rest of your desktop.
 
 The name: *column* spelled the KDE way (and the Swedish word for it).
 
+![Kolumn with a sales report open, in the Malachite color scheme: a green title bar with the Quick Access Toolbar and Search box under it, the ribbon, and the grid](doc/screenshots/malachite.png)
+
 ## At home on Plasma
 
 - Follows your color scheme, accent color, fonts, icons and widget style,
