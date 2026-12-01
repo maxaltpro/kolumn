@@ -123,6 +123,8 @@ private:
     void filePrint();
     void exportPdf();
     void showBackstage(bool show);
+    /// Disconnects all receivers from a document that is about to be deleted.
+    static void silenceDocument(Document *document);
     /// Switches to the workbook (after the File view has slid out).
     void showWorkspace();
     void showSettings();

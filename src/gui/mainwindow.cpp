@@ -356,8 +356,21 @@ MainWindow::MainWindow(QWidget *parent)
     resize(1280, 800);
 }
 
+void MainWindow::silenceDocument(Document *document)
+{
+    // A document on its way out: disconnect everyone from it, its workbook and undo stack.
+    document->workbook()->undoStack()->disconnect();
+    document->workbook()->disconnect();
+    document->disconnect();
+}
+
 MainWindow::~MainWindow()
 {
+    // The document is destroyed with the window's children; its undo stack then clears
+    // itself and emits signals. Nothing may react any more: this window is half gone.
+    if (m_document) {
+        silenceDocument(m_document);
+    }
     s_windows.removeAll(this);
     m_recentFiles->saveEntries(KSharedConfig::openConfig()->group(QStringLiteral("Recent Files")));
 }
@@ -420,9 +433,7 @@ void MainWindow::bindDocument(Document *document)
             auto *fresh = new Document(this);
             connect(fresh, &Document::loadFinished, this, [this, fresh](bool ok, const QString &error) {
                 if (ok) {
-                    Document *old = m_document;
-                    bindDocument(fresh);
-                    old->deleteLater();
+                    bindDocument(fresh); // releases the old document
                 } else {
                     showMessage(error, KMessageWidget::Error);
                     fresh->deleteLater();
@@ -480,6 +491,8 @@ void MainWindow::bindDocument(Document *document)
     scheduleAccessibilityCheck();
 
     if (old && old != document) {
+        // Its undo stack clears on deletion; it must not disable Undo for the new document.
+        silenceDocument(old);
         old->deleteLater();
     }
 }

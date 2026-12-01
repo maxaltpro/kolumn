@@ -20,6 +20,7 @@
 #include <KConfigGroup>
 #include <KLocalizedString>
 #include <KSharedConfig>
+#include <KStandardGuiItem>
 
 #include <KPageWidget>
 #include <QApplication>
@@ -29,6 +30,7 @@
 #include <QHeaderView>
 #include <QListView>
 #include <QListWidget>
+#include <QPointer>
 #include <QPushButton>
 #include <QScrollBar>
 #include <QSet>
@@ -38,6 +40,7 @@
 #include <QTabBar>
 #include <QTemporaryDir>
 #include <QTest>
+#include <QTimer>
 #include <QToolButton>
 #include <QUndoStack>
 #include <QWheelEvent>
@@ -556,6 +559,46 @@ private Q_SLOTS:
         QTest::keyClick(sidebar, Qt::Key_Escape);
         QTRY_VERIFY(!backstage->isVisible());
         m_view->setFocus();
+    }
+
+    void closeWithoutSaving()
+    {
+        // Edit, close, answer "Don't Save": the window must go away without crashing.
+        QPointer<MainWindow> window = new MainWindow;
+        window->newDocument();
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto *view = window->findChild<SheetView *>();
+        view->setFocus();
+        view->setCurrentCell({0, 0});
+        QTest::keyClicks(view, QStringLiteral("42"));
+        QTest::keyClick(QApplication::focusWidget(), Qt::Key_Return);
+        QVERIFY(window->document()->isModified());
+
+        // The "Save Changes" question is modal; press its "Don't Save" button once it shows.
+        bool answered = false;
+        QTimer poll;
+        poll.setInterval(20);
+        connect(&poll, &QTimer::timeout, this, [&answered, &poll] {
+            for (QWidget *w : QApplication::topLevelWidgets()) {
+                if (!w->isVisible() || w->windowTitle() != i18nc("@title:window", "Save Changes")) {
+                    continue;
+                }
+                for (auto *button : w->findChildren<QPushButton *>()) {
+                    if (button->text().remove(u'&') == KStandardGuiItem::dontSave().text().remove(u'&')) {
+                        answered = true;
+                        poll.stop();
+                        button->click();
+                        return;
+                    }
+                }
+            }
+        });
+        poll.start();
+        window->close();
+        QVERIFY(answered);
+        QTRY_VERIFY(window.isNull()); // deleted on close
+        QTest::qWait(100); // let queued and posted work run on what is left
     }
 
     void cleanupTestCase()
