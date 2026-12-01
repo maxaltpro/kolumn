@@ -13,6 +13,8 @@
 #include <QPainter>
 #include <QToolButton>
 
+#include <algorithm>
+
 void SheetTabs::paintEvent(QPaintEvent *event)
 {
     QTabBar::paintEvent(event);
@@ -24,6 +26,13 @@ void SheetTabs::paintEvent(QPaintEvent *event)
             p.fillRect(QRect(r.left() + 4, r.bottom() - 3, r.width() - 8, 3), color);
         }
     }
+}
+
+QSize SheetTabs::minimumSizeHint() const
+{
+    QSize size = QTabBar::minimumSizeHint();
+    size.setWidth(std::min(size.width(), sizeHint().width()));
+    return size;
 }
 
 SheetTabBar::SheetTabBar(QWidget *parent)

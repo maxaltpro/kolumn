@@ -728,6 +728,34 @@ private Q_SLOTS:
         QVERIFY(m_view->isVisible());
     }
 
+    void sheetTabsFitTheSheets()
+    {
+        // One sheet takes one tab's width: "+" follows it directly, the scroll bar gets the rest.
+        auto *window = new MainWindow;
+        window->newDocument();
+        window->resize(1000, 600);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto *tabBar = window->findChild<SheetTabBar *>();
+        auto *tabs = tabBar->findChild<QTabBar *>();
+        QCOMPARE(tabs->count(), 1);
+        QCOMPARE(tabs->width(), tabs->tabRect(0).width());
+
+        // More sheets widen it, up to the point where the tabs scroll.
+        window->document()->workbook()->appendSheet(QStringLiteral("Sheet2"));
+        tabBar->rebuild();
+        QTRY_COMPARE(tabs->width(), tabs->tabRect(0).width() + tabs->tabRect(1).width());
+        for (int i = 3; i <= 40; ++i) {
+            window->document()->workbook()->appendSheet(QStringLiteral("Sheet%1").arg(i));
+        }
+        tabBar->rebuild();
+        QTRY_VERIFY(tabBar->width() <= tabBar->maximumWidth());
+        QVERIFY(tabs->width() < tabs->sizeHint().width()); // scrolling
+
+        window->document()->workbook()->undoStack()->setClean();
+        delete window;
+    }
+
     void sheetRow()
     {
         auto *window = new MainWindow;

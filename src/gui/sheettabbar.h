@@ -24,6 +24,10 @@ class SheetTabs : public QTabBar
 public:
     using QTabBar::QTabBar;
 
+    /// No wider than the tabs themselves: QTabBar's minimum reserves room for its scroll
+    /// buttons, which made a single sheet take the space of about two.
+    QSize minimumSizeHint() const override;
+
 protected:
     void paintEvent(QPaintEvent *event) override;
 };
