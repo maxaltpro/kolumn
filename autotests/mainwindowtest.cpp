@@ -538,6 +538,14 @@ private Q_SLOTS:
         QCOMPARE(pages->currentIndex(), infoPage);
         QVERIFY(backstage->isVisible());
 
+        // Nor does hovering it show anything.
+        QTest::mouseMove(sidebar->viewport(), sidebar->visualItemRect(sidebar->item(0)).center());
+        QTest::qWait(300);
+        const QImage away = sidebar->viewport()->grab(gapRect).toImage();
+        QTest::mouseMove(sidebar->viewport(), gapRect.center());
+        QTest::qWait(300);
+        QCOMPARE(sidebar->viewport()->grab(gapRect).toImage(), away);
+
         // The gap fills the sidebar, so Options sits at the bottom as in Excel.
         const QRect options = sidebar->visualItemRect(sidebar->item(sidebar->count() - 1));
         QCOMPARE(sidebar->item(sidebar->count() - 1)->text(), i18nc("@action backstage", "Options"));

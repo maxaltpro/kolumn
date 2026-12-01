@@ -6,6 +6,7 @@
 #include "backstage.h"
 
 #include "branding.h"
+#include "colorschemes.h"
 #include "core/workbook.h"
 #include "document.h"
 #include "sheetprinter.h"
@@ -13,6 +14,7 @@
 #include <KConfigGroup>
 #include <KFormat>
 #include <KLocalizedString>
+#include <KSeparator>
 #include <KSharedConfig>
 
 #include <QAction>
@@ -26,10 +28,12 @@
 #include <QKeyEvent>
 #include <QLabel>
 #include <QListWidget>
+#include <QPainter>
 #include <QPrintPreviewWidget>
 #include <QPrinter>
 #include <QPushButton>
 #include <QStackedWidget>
+#include <QStyledItemDelegate>
 #include <QVariantAnimation>
 
 #include <QToolButton>
@@ -38,6 +42,46 @@
 
 namespace
 {
+// Sidebar entries; the selected one gets a short accent bar at its left edge, as in
+// Kirigami's sidebars, unless the whole sidebar is in the accent colour (Malachite).
+class NavDelegate : public QStyledItemDelegate
+{
+public:
+    using QStyledItemDelegate::QStyledItemDelegate;
+    bool showIndicator = true;
+
+protected:
+    void initStyleOption(QStyleOptionViewItem *option, const QModelIndex &index) const override
+    {
+        QStyledItemDelegate::initStyleOption(option, index);
+        // On the accent-coloured sidebar (Malachite) icons take the selected-text colour,
+        // which the icon theme applies in QIcon::Selected mode, so they don't stay dark on green.
+        if (!showIndicator && !option->icon.isNull()) {
+            const qreal dpr = option->widget ? option->widget->devicePixelRatioF() : qApp->devicePixelRatio();
+            option->icon = QIcon(option->icon.pixmap(option->decorationSize, dpr, QIcon::Selected));
+        }
+    }
+
+public:
+    void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override
+    {
+        if (!(index.flags() & Qt::ItemIsEnabled)) {
+            return; // the spacer: empty space, not even a hover highlight
+        }
+        QStyledItemDelegate::paint(painter, option, index);
+        if (showIndicator && (option.state & QStyle::State_Selected)) {
+            const int inset = option.rect.height() / 4;
+            const QRectF bar(option.rect.left() + 2, option.rect.top() + inset, 3, option.rect.height() - 2 * inset);
+            painter->save();
+            painter->setRenderHint(QPainter::Antialiasing);
+            painter->setPen(Qt::NoPen);
+            painter->setBrush(QApplication::palette().color(QPalette::Highlight));
+            painter->drawRoundedRect(bar, 1.5, 1.5);
+            painter->restore();
+        }
+    }
+};
+
 constexpr int NavWidth = 180;
 
 // Kirigami.Units.longDuration: 200 ms, scaled by Plasma's animation speed (0 = instant).
@@ -86,7 +130,8 @@ Backstage::Backstage(const Actions &actions, QWidget *parent)
     m_nav->setFrameShape(QFrame::NoFrame);
     m_nav->setFocusPolicy(Qt::StrongFocus);
     m_nav->setAccessibleName(i18nc("@info:whatsthis accessible name", "File menu"));
-    updateNavPalette();
+    m_navDelegate = new NavDelegate(m_nav);
+    m_nav->setItemDelegate(m_navDelegate);
     m_navAnimation = new QVariantAnimation(this);
     m_navAnimation->setStartValue(0);
     m_navAnimation->setEndValue(NavWidth);
@@ -129,6 +174,10 @@ Backstage::Backstage(const Actions &actions, QWidget *parent)
     m_navSpacer->setFlags(Qt::NoItemFlags);
     addNav(QIcon::fromTheme(QStringLiteral("configure")), i18nc("@action backstage", "Options"), -1, actions.options);
     layout->addWidget(m_navFrame);
+    m_navSeparator = new KSeparator(Qt::Vertical, this);
+    layout->addWidget(m_navSeparator);
+    updateNavPalette();
+    connect(ColorSchemes::instance(), &ColorSchemes::activeChanged, this, &Backstage::updateNavPalette);
 
     m_pages = new QStackedWidget(this);
     m_pages->addWidget(createHomePage());
@@ -521,8 +570,14 @@ bool Backstage::eventFilter(QObject *watched, QEvent *event)
 
 void Backstage::updateNavPalette()
 {
-    // The accent colour, like the File button (see Branding).
-    m_nav->setPalette(Branding::accentPalette(QApplication::palette()));
+    // The window colours with a gentle accent; the full accent only for Malachite,
+    // whose green sidebar goes with its green title bar (like Excel's Colorful theme).
+    const bool malachite = ColorSchemes::instance()->activeId() == ColorSchemes::MalachiteId;
+    const QPalette scheme = QApplication::palette();
+    m_nav->setPalette(malachite ? Branding::accentPalette(scheme) : Branding::gentleAccentPalette(scheme));
+    static_cast<NavDelegate *>(m_navDelegate)->showIndicator = !malachite;
+    m_navSeparator->setVisible(!malachite);
+    m_nav->viewport()->update();
 }
 
 void Backstage::updateNavSpacer()

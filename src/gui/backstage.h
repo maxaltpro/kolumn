@@ -19,6 +19,7 @@ class QListWidgetItem;
 class QPrinter;
 class QPrintPreviewWidget;
 class QStackedWidget;
+class QStyledItemDelegate;
 class QVariantAnimation;
 class QFormLayout;
 class Sheet;
@@ -95,6 +96,8 @@ private:
     Actions m_actions;
     QListWidget *m_nav;
     QListWidgetItem *m_navSpacer;
+    QStyledItemDelegate *m_navDelegate;
+    QWidget *m_navSeparator;
     QWidget *m_navFrame; ///< Clips m_nav while it slides in.
     QVariantAnimation *m_navAnimation;
     QStackedWidget *m_pages;
