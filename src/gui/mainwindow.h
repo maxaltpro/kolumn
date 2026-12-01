@@ -22,6 +22,7 @@
 
 class AccessibilityPane;
 class Backstage;
+class WelcomeView;
 class ColorButton;
 class Document;
 class FindReplaceDialog;
@@ -191,6 +192,7 @@ private:
     QWidget *m_workspace;
     Ribbon *m_ribbon;
     Backstage *m_backstage;
+    WelcomeView *m_welcome;
     KMessageWidget *m_message;
     FormulaBar *m_formulaBar;
     SheetView *m_view;

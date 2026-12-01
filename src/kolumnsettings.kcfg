@@ -20,7 +20,7 @@
       <max>255</max>
     </entry>
     <entry name="ShowStartScreen" type="Bool">
-      <label>Show the Home screen when Kolumn starts</label>
+      <label>Show the welcome page when Kolumn starts</label>
       <default>true</default>
     </entry>
     <entry name="UserName" type="String">

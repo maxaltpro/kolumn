@@ -11,11 +11,15 @@
 #include "gui/frozenview.h"
 #include "gui/ribbon/ribbon.h"
 #include "gui/sheetview.h"
+#include "gui/welcomeview.h"
 #include "io/documentio.h"
 #include "kolumnsettings.h"
 
+#include <KAboutData>
 #include <KActionCollection>
+#include <KConfigGroup>
 #include <KLocalizedString>
+#include <KSharedConfig>
 
 #include <KPageWidget>
 #include <QApplication>
@@ -25,7 +29,9 @@
 #include <QHeaderView>
 #include <QListView>
 #include <QListWidget>
+#include <QPushButton>
 #include <QScrollBar>
+#include <QSet>
 #include <QSignalSpy>
 #include <QStandardPaths>
 #include <QTemporaryDir>
@@ -328,6 +334,91 @@ private Q_SLOTS:
         QTest::keyClick(sidebar, Qt::Key_Escape);
         QTRY_VERIFY(!backstage->isVisible());
         m_view->setFocus();
+    }
+
+    void welcomePage()
+    {
+        // Two recent workbooks, one of them real, as left behind by an earlier session.
+        QTemporaryDir dir;
+        const QUrl real = QUrl::fromLocalFile(dir.filePath(QStringLiteral("budget.xlsx")));
+        {
+            Document source; // not one of the windows' documents: those would just be switched to
+            source.createNew();
+            source.save(real, DocumentIO::Format::Xlsx);
+        }
+        const QUrl missing = QUrl::fromLocalFile(dir.filePath(QStringLiteral("gone.ods")));
+        KConfigGroup recent = KSharedConfig::openConfig()->group(QStringLiteral("Recent Files"));
+        recent.deleteGroup();
+        recent.writePathEntry("File1", missing.toLocalFile());
+        recent.writePathEntry("File2", real.toLocalFile());
+        recent.sync();
+
+        auto *window = new MainWindow;
+        window->newDocument();
+        window->resize(1000, 700);
+        window->show();
+        window->showStartScreen();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto *welcome = window->findChild<WelcomeView *>();
+        QVERIFY(welcome && welcome->isVisible());
+        QVERIFY(!window->findChild<SheetView *>()->isVisible());
+        auto *list = welcome->findChild<QListView *>();
+        QCOMPARE(list->model()->rowCount(), 2);
+        QSet<QString> names;
+        for (int row = 0; row < 2; ++row) {
+            names.insert(list->model()->index(row, 0).data().toString());
+        }
+        QCOMPARE(names, (QSet<QString>{QStringLiteral("budget.xlsx"), QStringLiteral("gone.ods")}));
+        if (qEnvironmentVariableIsSet("WELCOME_SCREENSHOT")) {
+            // With the application's own identity, as main() sets it.
+            KAboutData about(QStringLiteral("kolumn"),
+                             QStringLiteral("Kolumn"),
+                             QStringLiteral("0"),
+                             QStringLiteral("Spreadsheets for KDE Plasma"),
+                             KAboutLicense::GPL_V3);
+            about.setDesktopFileName(QStringLiteral("pro.maxalt.kolumn"));
+            KAboutData::setApplicationData(about);
+            auto *shot = new MainWindow;
+            shot->newDocument();
+            shot->resize(1000, 700);
+            shot->show();
+            shot->showStartScreen();
+            QVERIFY(QTest::qWaitForWindowExposed(shot));
+            shot->grab().save(qEnvironmentVariable("WELCOME_SCREENSHOT"));
+            delete shot;
+        }
+
+        // Opening a recent workbook replaces the untouched blank one.
+        for (int row = 0; row < 2; ++row) {
+            const QModelIndex index = list->model()->index(row, 0);
+            if (index.data().toString() == u"budget.xlsx") {
+                Q_EMIT list->activated(index);
+            }
+        }
+        QTRY_COMPARE(window->document()->url(), real);
+        QVERIFY(!welcome->isVisible());
+        delete window;
+
+        // New Workbook and the close button both lead to the blank workbook.
+        for (const QString &button : {i18nc("@action:button", "New Workbook"), i18nc("@info:tooltip", "Close Welcome Page")}) {
+            auto *w = new MainWindow;
+            w->newDocument();
+            w->show();
+            w->showStartScreen();
+            QPushButton *target = nullptr;
+            for (auto *b : w->findChild<WelcomeView *>()->findChildren<QPushButton *>()) {
+                if (b->text() == button || b->toolTip() == button) {
+                    target = b;
+                }
+            }
+            QVERIFY2(target, qPrintable(button));
+            target->click();
+            QVERIFY(w->findChild<SheetView *>()->isVisible());
+            QVERIFY(w->document()->isUntitled());
+            delete w;
+        }
+        recent.deleteGroup();
+        recent.sync();
     }
 
     void cleanupTestCase()

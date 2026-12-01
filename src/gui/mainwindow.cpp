@@ -21,6 +21,7 @@
 #include "sheetview.h"
 #include "statusbar.h"
 #include "trayicon.h"
+#include "welcomeview.h"
 
 #include <KActionCollection>
 #include <KConfigGroup>
@@ -171,6 +172,31 @@ MainWindow::MainWindow(QWidget *parent)
     backstageActions.print = action(QStringLiteral("file_print"));
     m_backstage = new Backstage(backstageActions, m_central);
     m_central->addWidget(m_backstage);
+
+    // Kate-style welcome page, shown at startup in front of a blank workbook.
+    m_welcome = new WelcomeView(m_central);
+    m_central->addWidget(m_welcome);
+    connect(m_welcome, &WelcomeView::newWorkbookRequested, this, [this] {
+        showBackstage(false);
+    });
+    connect(m_welcome, &WelcomeView::closeRequested, this, [this] {
+        showBackstage(false);
+    });
+    connect(m_welcome, &WelcomeView::openWorkbookRequested, this, &MainWindow::fileOpen);
+    connect(m_welcome, &WelcomeView::openUrlRequested, this, &MainWindow::openUrl);
+    connect(m_welcome, &WelcomeView::handbookRequested, this, [this] {
+        action(QStringLiteral("help_contents"))->trigger();
+    });
+    connect(m_welcome, &WelcomeView::removeRecentUrlRequested, this, [this](const QUrl &url) {
+        m_recentFiles->removeUrl(url);
+        m_recentFiles->saveEntries(KSharedConfig::openConfig()->group(QStringLiteral("Recent Files")));
+        m_welcome->setRecentUrls(m_recentFiles->urls());
+    });
+    connect(m_welcome, &WelcomeView::clearRecentUrlsRequested, this, [this] {
+        m_recentFiles->clear();
+        m_recentFiles->saveEntries(KSharedConfig::openConfig()->group(QStringLiteral("Recent Files")));
+        m_welcome->setRecentUrls({});
+    });
     setCentralWidget(m_central);
 
     setupRibbon();
@@ -862,8 +888,10 @@ void MainWindow::showBackstage(bool show)
 
 void MainWindow::showStartScreen()
 {
-    showBackstage(true);
-    m_backstage->showPage(Backstage::Page::Home);
+    m_recentFiles->loadEntries(KSharedConfig::openConfig()->group(QStringLiteral("Recent Files")));
+    m_welcome->setRecentUrls(m_recentFiles->urls());
+    m_central->setCurrentWidget(m_welcome);
+    statusBar()->hide();
 }
 
 void MainWindow::showSettings()

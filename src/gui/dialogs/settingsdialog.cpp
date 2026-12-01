@@ -45,7 +45,7 @@ SettingsDialog::SettingsDialog(QWidget *parent)
                                      "Cells that use the workbook's default font (such as Calibri) are displayed in the font chosen in System Settings. "
                                      "The original font name is kept when saving."));
         form->addRow(QString(), systemFont);
-        auto *startScreen = new QCheckBox(i18nc("@option:check", "Show the Home screen when Kolumn starts"), page);
+        auto *startScreen = new QCheckBox(i18nc("@option:check", "Show the welcome page when Kolumn starts"), page);
         startScreen->setObjectName(QStringLiteral("kcfg_ShowStartScreen"));
         form->addRow(QString(), startScreen);
         addPage(page, i18nc("@title:tab", "General"), QStringLiteral("configure"));

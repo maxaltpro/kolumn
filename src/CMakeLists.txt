@@ -114,6 +114,8 @@ target_sources(kolumngui PRIVATE
     gui/statusbar.h
     gui/trayicon.cpp
     gui/trayicon.h
+    gui/welcomeview.cpp
+    gui/welcomeview.h
 
     gui/dialogs/findreplacedialog.cpp
     gui/dialogs/findreplacedialog.h
@@ -168,6 +170,7 @@ target_link_libraries(kolumngui PUBLIC
     KF6::I18n
     KF6::IconThemes
     KF6::KIOCore
+    KF6::KIOGui
     KF6::Notifications
     KF6::StatusNotifierItem
     KF6::WidgetsAddons
