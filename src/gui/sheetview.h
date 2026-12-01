@@ -118,6 +118,12 @@ public:
      */
     void extendScrollRange(QScrollBar *source, Qt::Orientation orientation, int action);
 
+    /**
+     * Makes @p view's corner button recognizable as Excel's Select All button: a
+     * triangle pointing into the grid, highlighted on hover, with a tooltip.
+     */
+    static void decorateSelectAllButton(QTableView *view);
+
 Q_SIGNALS:
     void currentCellChanged(const CellPosition &pos);
     void selectionRangesChanged();

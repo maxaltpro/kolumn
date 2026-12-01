@@ -14,6 +14,10 @@
 #include "kolumnsettings.h"
 #include "sheetmodel.h"
 
+#include <KColorUtils>
+#include <KLocalizedString>
+
+#include <QAbstractButton>
 #include <QApplication>
 #include <QHeaderView>
 #include <QKeyEvent>
@@ -23,6 +27,72 @@
 #include <QWheelEvent>
 
 #include <cmath>
+
+namespace
+{
+// Paints Excel's Select All marker over QTableView's (private) corner button,
+// letting clicks through to the button.
+class SelectAllMarker : public QWidget
+{
+public:
+    explicit SelectAllMarker(QAbstractButton *button)
+        : QWidget(button)
+        , m_button(button)
+    {
+        setAttribute(Qt::WA_TransparentForMouseEvents);
+        button->installEventFilter(this);
+        setGeometry(button->rect());
+    }
+
+protected:
+    bool eventFilter(QObject *watched, QEvent *event) override
+    {
+        if (watched == m_button) {
+            switch (event->type()) {
+            case QEvent::Resize:
+                setGeometry(m_button->rect());
+                break;
+            case QEvent::Enter:
+            case QEvent::Leave:
+                update();
+                break;
+            default:
+                break;
+            }
+        }
+        return QWidget::eventFilter(watched, event);
+    }
+
+    void paintEvent(QPaintEvent *) override
+    {
+        QPainter p(this);
+        p.setRenderHint(QPainter::Antialiasing);
+        p.setPen(Qt::NoPen);
+        // The scheme's colours, not the grid's palette: its Highlight is transparent (see
+        // SheetView::updateSelectionPalette()). Muted like Excel's, the accent colour on hover.
+        const QPalette pal = QApplication::palette(m_button);
+        p.setBrush(m_button->underMouse() && m_button->isEnabled() ? pal.color(QPalette::Highlight)
+                                                                   : KColorUtils::mix(pal.color(QPalette::Button), pal.color(QPalette::ButtonText), 0.45));
+        const QRectF r = QRectF(rect()).adjusted(0, 0, -3, -3);
+        const qreal size = std::min(r.width(), r.height()) * 0.55;
+        const QPolygonF triangle({QPointF(r.right(), r.bottom() - size), QPointF(r.right(), r.bottom()), QPointF(r.right() - size, r.bottom())});
+        p.drawPolygon(triangle);
+    }
+
+private:
+    QAbstractButton *const m_button;
+};
+}
+
+void SheetView::decorateSelectAllButton(QTableView *view)
+{
+    for (auto *button : view->findChildren<QAbstractButton *>(QString(), Qt::FindDirectChildrenOnly)) {
+        button->setToolTip(i18nc("@info:tooltip", "Select All (Ctrl+A)"));
+        button->setAccessibleName(i18nc("@action:button", "Select All"));
+        button->setAttribute(Qt::WA_Hover);
+        new SelectAllMarker(button);
+    }
+}
 
 SheetView::SheetView(QWidget *parent)
     : QTableView(parent)
@@ -36,6 +106,7 @@ SheetView::SheetView(QWidget *parent)
     setHorizontalScrollMode(QAbstractItemView::ScrollPerPixel);
     setVerticalScrollMode(QAbstractItemView::ScrollPerPixel);
     setCornerButtonEnabled(true);
+    decorateSelectAllButton(this);
     setWordWrap(false);
     setTabKeyNavigation(false);
     setContextMenuPolicy(Qt::CustomContextMenu);

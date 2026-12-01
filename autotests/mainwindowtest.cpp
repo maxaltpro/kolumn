@@ -24,6 +24,7 @@
 #include <KStandardGuiItem>
 
 #include <KPageWidget>
+#include <QAbstractButton>
 #include <QApplication>
 #include <QBuffer>
 #include <QFile>
@@ -816,6 +817,35 @@ private Q_SLOTS:
 
         window->document()->workbook()->undoStack()->setClean();
         delete window;
+    }
+
+    void selectAllButton()
+    {
+        // Excel's Select All button where the headers meet: recognizable, and it selects the sheet.
+        QAbstractButton *corner = nullptr;
+        for (auto *b : m_view->findChildren<QAbstractButton *>(QString(), Qt::FindDirectChildrenOnly)) {
+            corner = b;
+        }
+        QVERIFY(corner);
+        QCOMPARE(corner->accessibleName(), i18nc("@action:button", "Select All"));
+        QVERIFY(corner->toolTip().contains(QStringLiteral("Ctrl+A")));
+        m_view->setCurrentCell({3, 3});
+        corner->click();
+        const QAbstractItemModel *model = m_view->model();
+        QVERIFY(m_view->selectionModel()->isSelected(model->index(0, 0)));
+        QVERIFY(m_view->selectionModel()->isSelected(model->index(model->rowCount() - 1, model->columnCount() - 1)));
+        if (qEnvironmentVariableIsSet("CORNER_SCREENSHOT")) {
+            const QString path = qEnvironmentVariable("CORNER_SCREENSHOT");
+            const QRect area(QPoint(0, 0), QSize(corner->width() * 3, corner->height() * 3));
+            QTest::mouseMove(m_view->viewport(), QPoint(200, 200));
+            QTest::qWait(200);
+            m_view->grab(area).save(path);
+            QTest::mouseMove(corner, corner->rect().center());
+            QTest::qWait(200);
+            m_view->grab(area).save(QString(path).replace(QStringLiteral(".png"), QStringLiteral("-hover.png")));
+            QTest::mouseMove(m_view->viewport(), QPoint(200, 200));
+        }
+        m_view->setCurrentCell({0, 0});
     }
 
     void cleanupTestCase()

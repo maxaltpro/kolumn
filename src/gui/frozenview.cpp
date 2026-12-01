@@ -42,6 +42,9 @@ FrozenView::FrozenView(SheetView *main, Region region)
     setFocusPolicy(Qt::NoFocus);
     viewport()->setFocusProxy(main);
     setCornerButtonEnabled(region == Region::Corner);
+    if (region == Region::Corner) {
+        SheetView::decorateSelectAllButton(this); // it covers the main grid's button
+    }
     setContextMenuPolicy(Qt::NoContextMenu);
     setPalette(main->palette());
 
