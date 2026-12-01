@@ -72,7 +72,7 @@ QString fileFilters(bool forSaving)
     if (!forSaving) {
         filters << i18nc("@item file filter", "All Spreadsheets (*.xlsx *.xlsm *.ods)");
     }
-    filters << i18nc("@item file filter", "Excel Workbook (*.xlsx)");
+    filters << i18nc("@item file filter", "Microsoft Excel Workbook (*.xlsx)");
     filters << i18nc("@item file filter", "OpenDocument Spreadsheet (*.ods)");
     return filters.join(QStringLiteral(";;"));
 }
@@ -812,7 +812,7 @@ bool MainWindow::fileSaveAs(DocumentIO::Format preferred)
     m_view->commitEditing();
     DocumentIO::Format format = preferred != DocumentIO::Format::Unknown ? preferred : m_document->format();
     QString filter = format == DocumentIO::Format::Ods ? i18nc("@item file filter", "OpenDocument Spreadsheet (*.ods)")
-                                                       : i18nc("@item file filter", "Excel Workbook (*.xlsx)");
+                                                       : i18nc("@item file filter", "Microsoft Excel Workbook (*.xlsx)");
     QUrl start = m_document->isUntitled()
         ? QUrl::fromLocalFile(QStandardPaths::writableLocation(QStandardPaths::DocumentsLocation) + u'/' + m_document->displayName())
         : m_document->url();

@@ -75,7 +75,7 @@ SettingsDialog::SettingsDialog(QWidget *parent)
         auto *form = new QFormLayout(page);
         auto *format = new QComboBox(page);
         format->setObjectName(QStringLiteral("kcfg_DefaultFormat"));
-        format->addItems({i18nc("@item file format", "Excel Workbook (*.xlsx)"), i18nc("@item file format", "OpenDocument Spreadsheet (*.ods)")});
+        format->addItems({i18nc("@item file format", "Microsoft Excel Workbook (*.xlsx)"), i18nc("@item file format", "OpenDocument Spreadsheet (*.ods)")});
         form->addRow(i18nc("@label:listbox", "Save files in this format:"), format);
         auto *recover = new QCheckBox(i18nc("@option:check", "Save AutoRecover information"), page);
         recover->setObjectName(QStringLiteral("kcfg_AutoRecoverEnabled"));

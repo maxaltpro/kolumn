@@ -4,7 +4,7 @@
 Type=Application
 Name=Kolumn
 GenericName=Spreadsheet
-Comment=Create and edit Excel and OpenDocument spreadsheets
+Comment=Create and edit Microsoft Excel and OpenDocument spreadsheets
 Exec=kolumn %U
 Icon=pro.maxalt.kolumn
 Terminal=false

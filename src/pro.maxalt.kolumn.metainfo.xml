@@ -8,7 +8,7 @@
   <metadata_license>CC0-1.0</metadata_license>
   <project_license>GPL-3.0-or-later</project_license>
   <name>Kolumn</name>
-  <summary>Create and edit Excel and OpenDocument spreadsheets</summary>
+  <summary>Create and edit Microsoft Excel and OpenDocument spreadsheets</summary>
   <developer id="pro.maxalt">
     <name>Maxim Altoukhov</name>
   </developer>
@@ -17,12 +17,12 @@
   <url type="bugtracker">https://github.com/maxaltpro/kolumn/issues</url>
   <url type="vcs-browser">https://github.com/maxaltpro/kolumn</url>
   <description>
-    <p>Kolumn is a spreadsheet application for KDE Plasma. It opens and saves Excel workbooks (.xlsx) and OpenDocument spreadsheets (.ods), and its ribbon, keyboard shortcuts and behaviour will feel familiar to anyone who has used Microsoft Excel.</p>
+    <p>Kolumn is a spreadsheet application for KDE Plasma. It opens and saves Microsoft Excel workbooks (.xlsx) and OpenDocument spreadsheets (.ods), and its ribbon, keyboard shortcuts and behaviour will feel familiar to anyone who has used Excel.</p>
     <p>Features:</p>
     <ul>
       <li>A ribbon with Home, Insert, Page Layout, Formulas, Data, Review, View and Help tabs</li>
       <li>150 built-in functions, including XLOOKUP, SUMIFS, TEXT and date functions</li>
-      <li>Excel-compatible number formats, cell styles, borders, merged cells and AutoFill</li>
+      <li>Microsoft Excel-compatible number formats, cell styles, borders, merged cells and AutoFill</li>
       <li>Follows your desktop's fonts, colors, icons, keyboard shortcuts and notifications</li>
       <li>Opens and saves files on network locations through KIO</li>
     </ul>
@@ -33,6 +33,13 @@
     <mediatype>application/vnd.openxmlformats-officedocument.spreadsheetml.sheet</mediatype>
     <mediatype>application/vnd.oasis.opendocument.spreadsheet</mediatype>
   </provides>
+  <keywords>
+    <keyword>excel</keyword>
+    <keyword>xlsx</keyword>
+    <keyword>ods</keyword>
+    <keyword>spreadsheet</keyword>
+    <keyword>workbook</keyword>
+  </keywords>
   <categories>
     <category>Office</category>
     <category>Spreadsheet</category>

@@ -58,7 +58,7 @@ int main(int argc, char *argv[])
     KAboutData about(QStringLiteral("kolumn"),
                      i18nc("@title application name", "Kolumn"),
                      QStringLiteral(KOLUMN_VERSION_STRING),
-                     i18nc("@info", "Spreadsheets for KDE Plasma"),
+                     i18nc("@info", "Spreadsheet editor for KDE Plasma"),
                      KAboutLicense::GPL_V3,
                      i18nc("@info:credit", "© 2026 Maxim Altoukhov"));
     about.addAuthor(i18nc("@info:credit", "Maxim Altoukhov"), i18nc("@info:credit", "Author and maintainer"), QStringLiteral("dev@maxalt.pro"));
@@ -68,9 +68,10 @@ int main(int argc, char *argv[])
     about.setOrganizationDomain("maxalt.pro");
     about.setDesktopFileName(QStringLiteral("pro.maxalt.kolumn"));
     about.setProgramLogo(QIcon::fromTheme(QStringLiteral("pro.maxalt.kolumn")));
-    about.setOtherText(i18nc("@info",
-                             "Kolumn reads and writes Excel Workbooks (.xlsx) and OpenDocument Spreadsheets (.ods). "
-                             "Excel is a trademark of Microsoft Corporation; Kolumn is not affiliated with Microsoft."));
+    // The same notice as in README.md.
+    about.setOtherText(i18nc("@info trademark notice",
+                             "Microsoft, Excel and Windows are trademarks of the Microsoft group of companies. "
+                             "Kolumn is an independent project and is not affiliated with or endorsed by Microsoft or KDE e.V."));
     KAboutData::setApplicationData(about);
     // Theme-provided application icon, so icon themes can restyle it.
     QApplication::setWindowIcon(QIcon::fromTheme(QStringLiteral("pro.maxalt.kolumn")));

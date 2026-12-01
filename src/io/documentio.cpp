@@ -98,11 +98,11 @@ QString packageErrorMessage(int packageError, Format format)
         return i18n("This workbook is protected with a password. Opening encrypted workbooks is not supported yet.");
     case Package::Error::LegacyFormat:
         return i18n(
-            "This is a workbook in the old Excel 97–2003 format (.xls), which Kolumn cannot open. "
-            "Save it as an Excel Workbook (.xlsx) or OpenDocument Spreadsheet (.ods) in another program first.");
+            "This is a workbook in the old Microsoft Excel 97–2003 format (.xls), which Kolumn cannot open. "
+            "Save it in the .xlsx or .ods format in another program first.");
     default:
         return format == Format::Ods ? i18n("The file is not a valid OpenDocument spreadsheet (it is not a ZIP package).")
-                                     : i18n("The file is not a valid Excel workbook (it is not a ZIP package).");
+                                     : i18n("The file is not a valid Microsoft Excel workbook (it is not a ZIP package).");
     }
 }
 
@@ -117,7 +117,7 @@ Result load(QIODevice *device, Format format, Workbook *workbook)
         break;
     }
     Result r;
-    r.errorMessage = i18n("The file format is not supported. Kolumn can open Excel Workbooks (.xlsx) and OpenDocument Spreadsheets (.ods).");
+    r.errorMessage = i18n("The file format is not supported. Kolumn can open Microsoft Excel Workbooks (.xlsx) and OpenDocument Spreadsheets (.ods).");
     return r;
 }
 

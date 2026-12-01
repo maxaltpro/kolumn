@@ -455,7 +455,7 @@ QWidget *Backstage::createExportPage()
     layout->addSpacing(16);
     layout->addWidget(new QLabel(i18nc("@title", "Change File Type"), content));
     auto *xlsx = new QPushButton(QIcon::fromTheme(QStringLiteral("application-vnd.openxmlformats-officedocument.spreadsheetml.sheet")),
-                                 i18nc("@action:button", "Excel Workbook (*.xlsx)"),
+                                 i18nc("@action:button", "Microsoft Excel Workbook (*.xlsx)"),
                                  content);
     auto *ods = new QPushButton(QIcon::fromTheme(QStringLiteral("application-vnd.oasis.opendocument.spreadsheet")),
                                 i18nc("@action:button", "OpenDocument Spreadsheet (*.ods)"),

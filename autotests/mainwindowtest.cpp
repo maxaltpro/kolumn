@@ -450,7 +450,7 @@ private Q_SLOTS:
             KAboutData about(QStringLiteral("kolumn"),
                              QStringLiteral("Kolumn"),
                              QStringLiteral("0"),
-                             QStringLiteral("Spreadsheets for KDE Plasma"),
+                             QStringLiteral("Spreadsheet editor for KDE Plasma"),
                              KAboutLicense::GPL_V3);
             about.setDesktopFileName(QStringLiteral("pro.maxalt.kolumn"));
             KAboutData::setApplicationData(about);
