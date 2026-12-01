@@ -176,7 +176,12 @@ MainWindow::MainWindow(QWidget *parent)
     backstageActions.print = action(QStringLiteral("file_print"));
     m_backstage = new Backstage(backstageActions, m_central);
     m_central->addWidget(m_backstage);
-    connect(m_backstage, &Backstage::slidOut, this, &MainWindow::showWorkspace);
+    connect(m_backstage, &Backstage::slidOut, this, [this] {
+        // Unless something else took over meanwhile (File ▸ Close shows the welcome page).
+        if (m_central->currentWidget() == m_backstage) {
+            showWorkspace();
+        }
+    });
 
     // Kate-style welcome page, shown at startup in front of a blank workbook.
     m_welcome = new WelcomeView(m_central);
@@ -825,10 +830,25 @@ bool MainWindow::fileSaveAs(DocumentIO::Format preferred)
 
 void MainWindow::fileClose()
 {
-    close();
+    // With other windows open, closing the workbook closes its window (as in Excel).
+    if (s_windows.size() > 1) {
+        close();
+        return;
+    }
+    // The last one: close the workbook but keep Kolumn running on the welcome page, as Kate does.
+    if (!confirmCloseDocument()) {
+        return;
+    }
+    newDocument(); // releases the old document
+    showStartScreen();
 }
 
 bool MainWindow::queryClose()
+{
+    return confirmCloseDocument();
+}
+
+bool MainWindow::confirmCloseDocument()
 {
     m_view->commitEditing();
     if (!m_document || !m_document->isModified()) {

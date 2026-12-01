@@ -81,6 +81,8 @@ public:
 
 protected:
     bool queryClose() override;
+    /// Asks to save unsaved changes; false if the user cancelled.
+    bool confirmCloseDocument();
     void saveProperties(KConfigGroup &group) override;
     void readProperties(const KConfigGroup &group) override;
     void dragEnterEvent(QDragEnterEvent *event) override;

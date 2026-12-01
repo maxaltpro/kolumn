@@ -4,3 +4,6 @@
 # LeakSanitizer suppressions for third-party process-lifetime caches.
 # Use with: LSAN_OPTIONS=suppressions=autotests/lsan.supp
 leak:libfontconfig.so
+# KNotification deletes itself once the notification server answers; a test that ends
+# right after a message box's warning sound (KMessageBox::Notify) exits before that.
+leak:KNotification::KNotification

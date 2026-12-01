@@ -81,6 +81,41 @@ private:
     {
         QTest::keyClick(QApplication::focusWidget(), Qt::Key(k), modifiers);
     }
+    // Presses @p buttonText in the "Save Changes" question once it shows (it's modal).
+    void answerSaveQuestion(const QString &buttonText, bool *answered)
+    {
+        auto *poll = new QTimer(this);
+        poll->setInterval(20);
+        connect(poll, &QTimer::timeout, this, [poll, buttonText, answered] {
+            for (QWidget *w : QApplication::topLevelWidgets()) {
+                if (!w->isVisible() || w->windowTitle() != i18nc("@title:window", "Save Changes")) {
+                    continue;
+                }
+                for (auto *button : w->findChildren<QPushButton *>()) {
+                    if (button->text().remove(u'&') == QString(buttonText).remove(u'&')) {
+                        *answered = true;
+                        poll->deleteLater();
+                        poll->stop();
+                        button->click();
+                        return;
+                    }
+                }
+            }
+        });
+        poll->start();
+    }
+
+    static void clickNewWorkbook(QWidget *welcome)
+    {
+        for (auto *button : welcome->findChildren<QPushButton *>()) {
+            if (button->text() == i18nc("@action:button", "New Workbook")) {
+                button->click();
+                return;
+            }
+        }
+        QFAIL("no New Workbook button");
+    }
+
     QAction *action(const char *name) const
     {
         return m_window->actionCollection()->action(QString::fromLatin1(name));
@@ -614,6 +649,73 @@ private Q_SLOTS:
         QVERIFY(answered);
         QTRY_VERIFY(window.isNull()); // deleted on close
         QTest::qWait(100); // let queued and posted work run on what is left
+    }
+
+    void closeKeepsKolumnRunning()
+    {
+        // The last window: Close asks about changes, then shows the welcome page (as in Kate).
+        QCOMPARE(MainWindow::windows().size(), 1);
+        m_window->activateWindow();
+        m_view->setFocus();
+        QTRY_VERIFY(m_view->hasFocus());
+        m_view->setCurrentCell({20, 0});
+        type(QStringLiteral("7"));
+        key(Qt::Key_Return);
+        QVERIFY(m_window->document()->isModified());
+        bool answered = false;
+        answerSaveQuestion(KStandardGuiItem::dontSave().text(), &answered);
+        action("file_close")->trigger();
+        QVERIFY(answered);
+        QVERIFY(m_window->isVisible());
+        auto *welcome = m_window->findChild<WelcomeView *>();
+        QVERIFY(welcome->isVisible());
+        QVERIFY(m_window->document()->isUntitled());
+        QVERIFY(!m_window->document()->isModified());
+
+        // Cancel keeps everything as it was.
+        clickNewWorkbook(welcome);
+        m_window->activateWindow(); // the offscreen platform doesn't give it back after a dialog
+        QTRY_VERIFY(m_window->isActiveWindow());
+        m_view->setFocus();
+        QTRY_VERIFY(m_view->hasFocus());
+        m_view->setCurrentCell({20, 0});
+        type(QStringLiteral("8"));
+        key(Qt::Key_Return);
+        answered = false;
+        answerSaveQuestion(KStandardGuiItem::cancel().text(), &answered);
+        action("file_close")->trigger();
+        QVERIFY(answered);
+        QVERIFY(!welcome->isVisible());
+        QVERIFY(m_window->document()->isModified());
+        m_window->document()->workbook()->undoStack()->setClean();
+
+        // Close in the File view's sidebar: the welcome page stays after the sidebar has slid out.
+        clickFileTab(m_window);
+        auto *backstage = m_window->findChild<Backstage *>();
+        QTRY_VERIFY(backstage->isVisible());
+        QListWidget *sidebar = nullptr;
+        for (auto *list : backstage->findChildren<QListWidget *>()) {
+            if (list->accessibleName() == i18nc("@info:whatsthis accessible name", "File menu")) {
+                sidebar = list;
+            }
+        }
+        QListWidgetItem *closeItem = sidebar->findItems(i18nc("@action backstage", "Close"), Qt::MatchExactly).value(0);
+        QVERIFY(closeItem);
+        QTest::mouseClick(sidebar->viewport(), Qt::LeftButton, {}, sidebar->visualItemRect(closeItem).center());
+        QTRY_VERIFY(!backstage->isVisible());
+        QTest::qWait(400); // past the end of the slide-out
+        QVERIFY(welcome->isVisible());
+
+        // With another window open, Close closes the window instead.
+        QPointer<MainWindow> other = new MainWindow;
+        other->newDocument();
+        other->show();
+        other->actionCollection()->action(QStringLiteral("file_close"))->trigger();
+        QTRY_VERIFY(other.isNull());
+        QVERIFY(m_window->isVisible());
+
+        clickNewWorkbook(welcome); // back to the workbook
+        QVERIFY(m_view->isVisible());
     }
 
     void cleanupTestCase()
