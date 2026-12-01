@@ -1,7 +1,7 @@
 /*
-    SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
-    SPDX-License-Identifier: GPL-3.0-or-later
-*/
+ * SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
 #include "sheetview.h"
 
@@ -11,8 +11,8 @@
 #include "core/workbook.h"
 #include "formulahint.h"
 #include "frozenview.h"
-#include "sheetmodel.h"
 #include "kolumnsettings.h"
+#include "sheetmodel.h"
 
 #include <QApplication>
 #include <QHeaderView>

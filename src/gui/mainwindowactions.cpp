@@ -1,7 +1,7 @@
 /*
-    SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
-    SPDX-License-Identifier: GPL-3.0-or-later
-*/
+ * SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
 // Action and ribbon setup of MainWindow. The ribbon mirrors Excel's tabs,
 // groups and button names; every button is backed by a QAction in the
@@ -18,12 +18,12 @@
 #include "dialogs/insertfunctiondialog.h"
 #include "document.h"
 #include "formulabar.h"
+#include "kolumnsettings.h"
 #include "ribbon/colorbutton.h"
 #include "ribbon/ribbon.h"
 #include "ribbon/ribbongroup.h"
 #include "sheetmodel.h"
 #include "sheetview.h"
-#include "kolumnsettings.h"
 
 #include <KActionCollection>
 #include <KActionMenu>

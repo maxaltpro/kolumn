@@ -1,7 +1,7 @@
 /*
-    SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
-    SPDX-License-Identifier: GPL-3.0-or-later
-*/
+ * SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
 #include "mainwindow.h"
 
@@ -12,14 +12,14 @@
 #include "dialogs/settingsdialog.h"
 #include "document.h"
 #include "formulabar.h"
+#include "kolumn_debug.h"
+#include "kolumnsettings.h"
 #include "ribbon/ribbon.h"
 #include "sheetmodel.h"
 #include "sheetprinter.h"
 #include "sheettabbar.h"
 #include "sheetview.h"
 #include "statusbar.h"
-#include "kolumn_debug.h"
-#include "kolumnsettings.h"
 #include "trayicon.h"
 
 #include <KActionCollection>

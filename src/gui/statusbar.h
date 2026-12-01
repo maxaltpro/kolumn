@@ -1,7 +1,7 @@
 /*
-    SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
-    SPDX-License-Identifier: GPL-3.0-or-later
-*/
+ * SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
+ * SPDX-License-Identifier: GPL-3.0-or-later
+ */
 
 #ifndef STATUSBAR_H
 #define STATUSBAR_H
