@@ -8,6 +8,7 @@
 #include "formula/evaluator.h"
 #include "inputparser.h"
 #include "kolumn_core_debug.h"
+#include "numberformat.h"
 
 #include <KLocalizedString>
 
@@ -796,43 +797,65 @@ void Workbook::unmergeCells(Sheet *sheet, const CellRange &range)
     });
 }
 
-void Workbook::sortRange(Sheet *sheet, const CellRange &input, int keyColumn, bool ascending, bool hasHeader)
+void Workbook::sortRange(Sheet *sheet, const CellRange &range, int keyColumn, bool ascending, bool hasHeader)
+{
+    sortRange(sheet, range, {SortKey{keyColumn, ascending}}, hasHeader);
+}
+
+void Workbook::sortRange(Sheet *sheet, const CellRange &input, const QList<SortKey> &keys, bool hasHeader)
 {
     CellRange range = effectiveRange(sheet, input);
     if (hasHeader) {
         range.top += 1;
     }
-    if (!range.isValid() || range.rowCount() < 2) {
+    if (!range.isValid() || range.rowCount() < 2 || keys.isEmpty()) {
         return;
     }
     structuralChange(i18nc("@action undo text", "Sort"), [&] {
         struct Row {
             int source;
-            Value key;
+            QList<Value> keys;
         };
+        // Hidden rows are not moved: only the visible rows trade places.
+        QList<int> slots;
         QList<Row> rows;
         for (int r = range.top; r <= range.bottom; ++r) {
-            rows.append({r, cellValue(sheet, r, keyColumn)});
-        }
-        std::stable_sort(rows.begin(), rows.end(), [ascending](const Row &a, const Row &b) {
-            // Blank cells always sort last, as in Microsoft Excel.
-            if (a.key.isEmpty() != b.key.isEmpty()) {
-                return b.key.isEmpty();
+            if (sheet->isRowHidden(r)) {
+                continue;
             }
-            const int c = Formula::Evaluator::compare(a.key, b.key);
-            return ascending ? c < 0 : c > 0;
+            Row row{r, {}};
+            for (const SortKey &key : keys) {
+                row.keys.append(cellValue(sheet, r, key.column));
+            }
+            slots.append(r);
+            rows.append(row);
+        }
+        std::stable_sort(rows.begin(), rows.end(), [&keys](const Row &a, const Row &b) {
+            for (int i = 0; i < keys.size(); ++i) {
+                const Value &x = a.keys.at(i);
+                const Value &y = b.keys.at(i);
+                // Blank cells always sort last, as in Microsoft Excel.
+                if (x.isEmpty() != y.isEmpty()) {
+                    return y.isEmpty();
+                }
+                const int c = Formula::Evaluator::compare(x, y);
+                if (c != 0) {
+                    return keys.at(i).ascending ? c < 0 : c > 0;
+                }
+            }
+            return false;
         });
         QHash<quint64, Cell> original;
         sheet->forEachCellIn(range, [&](int r, int c, const Cell &cell) {
             original.insert(Sheet::key(r, c), cell);
         });
-        for (int r = range.top; r <= range.bottom; ++r) {
+        for (int r : std::as_const(slots)) {
             for (int c = range.left; c <= range.right; ++c) {
                 sheet->removeCell(r, c);
             }
         }
         for (int i = 0; i < rows.size(); ++i) {
-            const int target = range.top + i;
+            const int target = slots.at(i);
             const int source = rows[i].source;
             for (int c = range.left; c <= range.right; ++c) {
                 const auto it = original.constFind(Sheet::key(source, c));
@@ -847,6 +870,138 @@ void Workbook::sortRange(Sheet *sheet, const CellRange &input, int keyColumn, bo
             }
         }
     });
+}
+
+Workbook::ColumnKind Workbook::columnKind(Sheet *sheet, const CellRange &input)
+{
+    const CellRange cells = input.intersected(sheet->usedRange());
+    int text = 0;
+    int numbers = 0;
+    int dates = 0;
+    for (int r = cells.top; cells.isValid() && r <= cells.bottom; ++r) {
+        for (int c = cells.left; c <= cells.right; ++c) {
+            const Cell *cell = sheet->cell(r, c);
+            if (!cell || !cell->hasContent()) {
+                continue;
+            }
+            const Value value = cellValue(sheet, r, c);
+            if (!value.isNumber()) {
+                ++text;
+            } else if (NumberFormat::isDateTime(format(cell->styleId).numberFormat)) {
+                ++dates;
+            } else {
+                ++numbers;
+            }
+        }
+    }
+    if (dates > text && dates >= numbers) {
+        return ColumnKind::Date;
+    }
+    return numbers > text ? ColumnKind::Number : ColumnKind::Text;
+}
+
+QString Workbook::displayText(Sheet *sheet, int row, int column)
+{
+    const Cell *cell = sheet->cell(row, column);
+    if (!cell || !cell->hasContent()) {
+        return QString();
+    }
+    return NumberFormat::format(cellValue(sheet, row, column), format(cell->styleId).numberFormat, QLocale(), m_date1904).text;
+}
+
+void Workbook::applyFilterRaw(Sheet *sheet)
+{
+    const AutoFilter &filter = sheet->autoFilter();
+    if (!filter.isValid()) {
+        return;
+    }
+    // Rows below the data are blank; they only matter (as hidden rows) while they are in use.
+    const int bottom = std::min(filter.range.bottom, std::max(sheet->usedRange().bottom, filter.range.top));
+    for (int r = filter.range.top + 1; r <= bottom; ++r) {
+        bool visible = true;
+        for (auto it = filter.columns.cbegin(); visible && it != filter.columns.cend(); ++it) {
+            const int column = filter.range.left + it.key();
+            visible = it.value().matches(cellValue(sheet, r, column), displayText(sheet, r, column), m_date1904);
+        }
+        sheet->setRowHidden(r, !visible);
+    }
+}
+
+void Workbook::setAutoFilter(Sheet *sheet, const CellRange &range)
+{
+    const bool remove = !range.isValid();
+    if (remove && !sheet->autoFilter().isValid()) {
+        return;
+    }
+    structuralChange(i18nc("@action undo text", "Filter"), [&] {
+        // Whatever the old filter hid is shown again.
+        AutoFilter old = sheet->autoFilter();
+        if (old.isValid()) {
+            old.columns.clear();
+            sheet->setAutoFilter(old);
+            applyFilterRaw(sheet);
+        }
+        AutoFilter filter;
+        filter.range = range;
+        sheet->setAutoFilter(filter);
+    });
+}
+
+void Workbook::setFilterColumn(Sheet *sheet, int column, const FilterColumn *columnFilter)
+{
+    AutoFilter filter = sheet->autoFilter();
+    if (!filter.isValid() || column < filter.range.left || column > filter.range.right) {
+        return;
+    }
+    const int id = column - filter.range.left;
+    if (columnFilter) {
+        filter.columns.insert(id, *columnFilter);
+    } else if (!filter.columns.remove(id)) {
+        return;
+    }
+    structuralChange(columnFilter ? i18nc("@action undo text", "Filter") : i18nc("@action undo text", "Clear Filter"), [&] {
+        sheet->setAutoFilter(filter);
+        applyFilterRaw(sheet);
+    });
+}
+
+void Workbook::clearFilters(Sheet *sheet)
+{
+    AutoFilter filter = sheet->autoFilter();
+    if (!filter.isFiltered()) {
+        return;
+    }
+    filter.columns.clear();
+    structuralChange(i18nc("@action undo text", "Clear Filter"), [&] {
+        sheet->setAutoFilter(filter);
+        applyFilterRaw(sheet);
+    });
+}
+
+void Workbook::reapplyFilter(Sheet *sheet)
+{
+    if (!sheet->autoFilter().isFiltered()) {
+        return;
+    }
+    structuralChange(i18nc("@action undo text", "Reapply Filter"), [&] {
+        applyFilterRaw(sheet);
+    });
+}
+
+QPair<int, int> Workbook::filterRecordCounts(Sheet *sheet) const
+{
+    const AutoFilter &filter = sheet->autoFilter();
+    if (!filter.isValid()) {
+        return {0, 0};
+    }
+    const int bottom = std::min(filter.range.bottom, sheet->usedRange().bottom);
+    int total = 0;
+    int shown = 0;
+    for (int r = filter.range.top + 1; r <= bottom; ++r) {
+        ++total;
+        shown += sheet->isRowHidden(r) ? 0 : 1;
+    }
+    return {total, shown};
 }
 
 Sheet *Workbook::insertSheet(int index, const QString &name)

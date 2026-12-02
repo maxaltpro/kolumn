@@ -9,6 +9,8 @@ configure_file(config-kolumn.h.cmake ${CMAKE_CURRENT_BINARY_DIR}/config-kolumn.h
 add_library(kolumncore STATIC)
 
 target_sources(kolumncore PRIVATE
+    core/autofilter.cpp
+    core/autofilter.h
     core/cell.h
     core/cellformat.cpp
     core/cellformat.h
@@ -92,6 +94,8 @@ target_sources(kolumngui PRIVATE
     gui/clipboard.h
     gui/document.cpp
     gui/document.h
+    gui/filterpopup.cpp
+    gui/filterpopup.h
     gui/formulabar.cpp
     gui/formulabar.h
     gui/formulahint.cpp
@@ -119,6 +123,8 @@ target_sources(kolumngui PRIVATE
     gui/welcomeview.cpp
     gui/welcomeview.h
 
+    gui/dialogs/customfilterdialog.cpp
+    gui/dialogs/customfilterdialog.h
     gui/dialogs/findreplacedialog.cpp
     gui/dialogs/findreplacedialog.h
     gui/dialogs/formatcellsdialog.cpp
@@ -128,6 +134,8 @@ target_sources(kolumngui PRIVATE
     gui/dialogs/pastespecialdialog.cpp
     gui/dialogs/pastespecialdialog.h
     gui/dialogs/settingsdialog.cpp
+    gui/dialogs/sortdialog.cpp
+    gui/dialogs/sortdialog.h
     gui/dialogs/settingsdialog.h
 
     gui/ribbon/colorbutton.cpp

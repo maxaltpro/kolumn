@@ -9,6 +9,7 @@ ecm_add_tests(
     roundtriptest.cpp
     robustnesstest.cpp
     searchtest.cpp
+    filtertest.cpp
     stresstest.cpp
     corpustest.cpp
     LINK_LIBRARIES kolumncore Qt6::Test

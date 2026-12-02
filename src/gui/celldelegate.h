@@ -64,6 +64,9 @@ public:
     explicit CellDelegate(SheetView *view);
 
     void paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const override;
+
+    /// Where a filter header cell with rectangle @p cell has its drop-down button.
+    QRect filterButtonRect(const QRect &cell) const;
     QSize sizeHint(const QStyleOptionViewItem &option, const QModelIndex &index) const override;
 
     QWidget *createEditor(QWidget *parent, const QStyleOptionViewItem &option, const QModelIndex &index) const override;
@@ -85,6 +88,7 @@ protected:
     bool eventFilter(QObject *object, QEvent *event) override;
 
 private:
+    void paintCell(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const;
     SheetView *m_view;
     bool m_replace = false;
 };

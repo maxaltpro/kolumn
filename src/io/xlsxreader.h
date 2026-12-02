@@ -59,6 +59,7 @@ private:
     void readCoreProperties();
     bool readWorkbook(const QString &path, QList<SheetEntry> &sheets);
     void readSheet(const QString &path, Sheet *sheet);
+    void readAutoFilter(QXmlStreamReader &xml, Sheet *sheet);
 
     QColor readColor(QXmlStreamReader &xml) const;
     QString readRichText(QXmlStreamReader &xml, const QString &endElement);

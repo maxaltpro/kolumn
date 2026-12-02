@@ -38,6 +38,7 @@ private:
     void readNumberStyle(QXmlStreamReader &xml);
     void readContent();
     void readTable(QXmlStreamReader &xml);
+    void readDatabaseRange(QXmlStreamReader &xml);
     void readMeta();
     void readSettings();
 

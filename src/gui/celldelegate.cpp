@@ -11,8 +11,12 @@
 #include "sheetmodel.h"
 #include "sheetview.h"
 
+#include <QApplication>
+#include <QIcon>
 #include <QKeyEvent>
 #include <QPainter>
+#include <QStyle>
+#include <QStyleOptionButton>
 
 #include <cmath>
 
@@ -110,7 +114,55 @@ CellDelegate::CellDelegate(SheetView *view)
 {
 }
 
+QRect CellDelegate::filterButtonRect(const QRect &cell) const
+{
+    // A square at the cell's bottom right, as in Microsoft Excel; it scales with the zoom.
+    const int side = std::min({qRound(18 * m_view->zoom() / 100.0), cell.height() - 2, cell.width() - 2});
+    return side < 6 ? QRect() : QRect(cell.right() - side, cell.bottom() - side, side, side);
+}
+
 void CellDelegate::paint(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
+{
+    paintCell(painter, option, index);
+
+    const auto *model = static_cast<const SheetModel *>(index.model());
+    const Sheet *sheet = model->sheet();
+    if (!sheet || !sheet->autoFilter().isValid()) {
+        return;
+    }
+    const AutoFilter &filter = sheet->autoFilter();
+    if (index.row() != filter.range.top || index.column() < filter.range.left || index.column() > filter.range.right) {
+        return;
+    }
+    const QRect rect = filterButtonRect(option.rect);
+    if (rect.isEmpty()) {
+        return;
+    }
+    // A button in the desktop's style and colours: an arrow, or a funnel while the column is filtered.
+    const QWidget *widget = option.widget;
+    QStyle *style = widget ? widget->style() : QApplication::style();
+    QStyleOptionButton button;
+    button.initFrom(widget ? widget : m_view);
+    button.rect = rect;
+    button.state = QStyle::State_Enabled | QStyle::State_Raised | QStyle::State_Active;
+    painter->save();
+    painter->setClipRect(option.rect);
+    style->drawControl(QStyle::CE_PushButtonBevel, &button, painter, widget);
+    const int margin = std::max(2, rect.width() / 5);
+    const QRect inner = rect.adjusted(margin, margin, -margin, -margin);
+    if (filter.columnFilter(index.column())) {
+        QIcon::fromTheme(QStringLiteral("view-filter")).paint(painter, inner);
+    } else {
+        QStyleOption arrow;
+        arrow.initFrom(widget ? widget : m_view);
+        arrow.rect = inner;
+        arrow.state = QStyle::State_Enabled | QStyle::State_Active;
+        style->drawPrimitive(QStyle::PE_IndicatorArrowDown, &arrow, painter, widget);
+    }
+    painter->restore();
+}
+
+void CellDelegate::paintCell(QPainter *painter, const QStyleOptionViewItem &option, const QModelIndex &index) const
 {
     const auto *model = static_cast<const SheetModel *>(index.model());
     CellPainter::Options o;

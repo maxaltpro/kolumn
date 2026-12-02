@@ -493,7 +493,7 @@ bool XlsxReader::readWorkbook(const QString &path, QList<SheetEntry> &sheets)
             const QString state = attribute(xml, u"state");
             entry.hidden = state == u"hidden" || state == u"veryHidden";
             sheets.append(entry);
-        } else if (xml.name() == u"definedName") {
+        } else if (xml.name() == u"definedName" && attribute(xml, u"name") != u"_xlnm._FilterDatabase") {
             if (!m_result.warnings.contains(i18n("Defined names are not supported yet and were ignored."))) {
                 m_result.warnings.append(i18n("Defined names are not supported yet and were ignored."));
             }
@@ -504,6 +504,78 @@ bool XlsxReader::readWorkbook(const QString &path, QList<SheetEntry> &sheets)
         return false;
     }
     return true;
+}
+
+void XlsxReader::readAutoFilter(QXmlStreamReader &xml, Sheet *sheet)
+{
+    AutoFilter filter;
+    filter.range = CellRange::fromString(attribute(xml, u"ref"));
+    int columnId = -1;
+    bool unsupported = false;
+    while (!xml.atEnd()) {
+        xml.readNext();
+        if (xml.isEndElement() && xml.name() == u"autoFilter") {
+            break;
+        }
+        if (!xml.isStartElement()) {
+            continue;
+        }
+        const QStringView name = xml.name();
+        if (name == u"filterColumn") {
+            columnId = attribute(xml, u"colId").toInt();
+        } else if (name == u"filters") {
+            FilterColumn &column = filter.columns[columnId];
+            column.type = FilterColumn::Type::Values;
+            column.blanks = toBool(attribute(xml, u"blank"));
+        } else if (name == u"filter") {
+            filter.columns[columnId].values.append(attribute(xml, u"val"));
+        } else if (name == u"dateGroupItem") {
+            FilterDateGroup group;
+            group.year = attribute(xml, u"year").toInt();
+            group.month = hasAttribute(xml, u"month") ? attribute(xml, u"month").toInt() : 1;
+            group.day = hasAttribute(xml, u"day") ? attribute(xml, u"day").toInt() : 1;
+            const QString grouping = attribute(xml, u"dateTimeGrouping");
+            // Times of day are grouped by their day.
+            group.grouping = grouping == u"year" ? FilterDateGroup::Grouping::Year
+                : grouping == u"month"           ? FilterDateGroup::Grouping::Month
+                                                 : FilterDateGroup::Grouping::Day;
+            filter.columns[columnId].dateGroups.append(group);
+        } else if (name == u"customFilters") {
+            FilterColumn &column = filter.columns[columnId];
+            column.type = FilterColumn::Type::Custom;
+            column.matchAll = toBool(attribute(xml, u"and"));
+        } else if (name == u"customFilter") {
+            FilterCriterion criterion;
+            const QString op = attribute(xml, u"operator");
+            criterion.op = op == u"notEqual"  ? FilterCriterion::Operator::NotEqual
+                : op == u"greaterThan"        ? FilterCriterion::Operator::GreaterThan
+                : op == u"greaterThanOrEqual" ? FilterCriterion::Operator::GreaterThanOrEqual
+                : op == u"lessThan"           ? FilterCriterion::Operator::LessThan
+                : op == u"lessThanOrEqual"    ? FilterCriterion::Operator::LessThanOrEqual
+                                              : FilterCriterion::Operator::Equal;
+            criterion.value = attribute(xml, u"val");
+            if (criterion.value.trimmed().isEmpty()) {
+                criterion.value.clear(); // a single space stands for blank cells
+            }
+            filter.columns[columnId].criteria.append(criterion);
+        } else if (name == u"top10" || name == u"dynamicFilter" || name == u"colorFilter" || name == u"iconFilter") {
+            unsupported = true;
+        }
+    }
+    if (!filter.range.isValid()) {
+        return;
+    }
+    // Columns without a filter Kolumn knows (or outside the range) carry no criteria.
+    for (auto it = filter.columns.begin(); it != filter.columns.end();) {
+        const FilterColumn &column = it.value();
+        const bool empty =
+            column.type == FilterColumn::Type::Custom ? column.criteria.isEmpty() : (column.values.isEmpty() && column.dateGroups.isEmpty() && !column.blanks);
+        it = (empty || it.key() < 0 || it.key() >= filter.range.columnCount()) ? filter.columns.erase(it) : std::next(it);
+    }
+    if (unsupported) {
+        m_result.warnings.append(i18n("Some filters (top 10, dynamic, color or icon filters) are not supported yet. The rows they hide stay hidden."));
+    }
+    sheet->setAutoFilter(filter);
 }
 
 void XlsxReader::readSheet(const QString &path, Sheet *sheet)
@@ -680,6 +752,10 @@ void XlsxReader::readSheet(const QString &path, Sheet *sheet)
             if (range.isValid()) {
                 sheet->addMerge(range, false);
             }
+        } else if (name == u"customSheetViews") {
+            xml.skipCurrentElement(); // saved views repeat panes, selections and filters; only the sheet's own count
+        } else if (name == u"autoFilter") {
+            readAutoFilter(xml, sheet);
         } else if (name == u"pageMargins") {
             PageSetup setup = sheet->pageSetup();
             setup.margins = QMarginsF(attribute(xml, u"left").toDouble(),

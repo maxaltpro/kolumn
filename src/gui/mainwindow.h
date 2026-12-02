@@ -174,6 +174,12 @@ private:
     void mergeCells(int mode);
     void sortSelection(bool ascending);
     void customSort();
+    /// The range a sort command applies to, and whether its first row holds headers.
+    CellRange sortRange(bool *hasHeader) const;
+    void toggleFilter();
+    void showFilterMenu(int column, const QRect &cell);
+    void customFilter(int column, int first, int second, bool matchAll);
+    void showFilterResult();
     void removeDuplicates();
     void find();
     void findNext(bool backwards);

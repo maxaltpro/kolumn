@@ -263,6 +263,102 @@ void Sheet::shiftCells(Qt::Orientation orientation, int at, int delta)
     }
     m_data.merges = merges;
     m_mergeIndexDirty = true;
+
+    // The AutoFilter moves with its cells; it goes away with its header row.
+    AutoFilter &filter = m_data.autoFilter;
+    if (filter.isValid()) {
+        const auto map = [&](int v, bool low) {
+            if (v < at) {
+                return v;
+            }
+            if (delta > 0) {
+                return v + delta;
+            }
+            const int end = at - delta - 1;
+            return v > end ? v + delta : (low ? at : at - 1);
+        };
+        const bool headerRemoved = rows && delta < 0 && filter.range.top >= at && filter.range.top < at - delta;
+        CellRange range = filter.range;
+        QMap<int, FilterColumn> columns;
+        if (rows) {
+            range.top = map(range.top, true);
+            range.bottom = map(range.bottom, false);
+            columns = filter.columns;
+        } else {
+            range.left = map(range.left, true);
+            range.right = map(range.right, false);
+            for (auto it = filter.columns.cbegin(); it != filter.columns.cend(); ++it) {
+                const int column = filter.range.left + it.key();
+                if (delta < 0 && column >= at && column < at - delta) {
+                    continue; // removed with its column
+                }
+                columns.insert((column >= at ? column + delta : column) - range.left, it.value());
+            }
+        }
+        if (headerRemoved || !range.isValid() || range.bottom >= SheetLimits::MaxRows || range.right >= SheetLimits::MaxColumns) {
+            filter = AutoFilter();
+        } else {
+            filter.range = range;
+            filter.columns = columns;
+        }
+    }
+}
+
+CellRange Sheet::currentRegion(const CellPosition &pos) const
+{
+    const CellRange used = usedRange();
+    if (!used.isValid()) {
+        return {};
+    }
+    const auto hasContent = [this](int row, int column) {
+        const Cell *c = cell(row, column);
+        return c && c->hasContent();
+    };
+    const auto rowHasContent = [&](int row, int left, int right) {
+        for (int c = left; c <= right; ++c) {
+            if (hasContent(row, c)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    const auto columnHasContent = [&](int column, int top, int bottom) {
+        for (int r = top; r <= bottom; ++r) {
+            if (hasContent(r, column)) {
+                return true;
+            }
+        }
+        return false;
+    };
+    CellRange region(pos);
+    // Grow in every direction (diagonals included) until nothing touches the block any more.
+    for (bool grown = true; grown;) {
+        grown = false;
+        const int l = std::max(region.left - 1, used.left);
+        const int r = std::min(region.right + 1, used.right);
+        const int t = std::max(region.top - 1, used.top);
+        const int b = std::min(region.bottom + 1, used.bottom);
+        if (region.top > used.top && rowHasContent(region.top - 1, l, r)) {
+            --region.top;
+            grown = true;
+        }
+        if (region.bottom < used.bottom && rowHasContent(region.bottom + 1, l, r)) {
+            ++region.bottom;
+            grown = true;
+        }
+        if (region.left > used.left && columnHasContent(region.left - 1, t, b)) {
+            --region.left;
+            grown = true;
+        }
+        if (region.right < used.right && columnHasContent(region.right + 1, t, b)) {
+            ++region.right;
+            grown = true;
+        }
+    }
+    if (region.isSingleCell() && !hasContent(pos.row, pos.column)) {
+        return {};
+    }
+    return region;
 }
 
 QMap<int, double> Sheet::shiftMap(const QMap<int, double> &map, int at, int delta)

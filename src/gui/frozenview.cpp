@@ -171,6 +171,14 @@ void FrozenView::wheelEvent(QWheelEvent *event)
     QApplication::sendEvent(m_main->viewport(), event);
 }
 
+void FrozenView::mousePressEvent(QMouseEvent *event)
+{
+    if (m_main->filterButtonPress(this, event)) {
+        return;
+    }
+    QTableView::mousePressEvent(event);
+}
+
 void FrozenView::paintEvent(QPaintEvent *event)
 {
     QPaintEvent cells(CellPainter::repaintRegion(event->region(), viewport()->rect()));

@@ -986,7 +986,9 @@ void OdsWriter::writeTable(QXmlStreamWriter &x, Sheet *sheet)
         x.writeStartElement(NsTable, QStringLiteral("table-row"));
         x.writeAttribute(NsTable, QStringLiteral("style-name"), rowStyleName(sheet->rowHeight(r), sheet->hasCustomRowHeight(r)));
         if (sheet->isRowHidden(r)) {
-            x.writeAttribute(NsTable, QStringLiteral("visibility"), QStringLiteral("collapse"));
+            const AutoFilter &filter = sheet->autoFilter();
+            const bool filtered = filter.isFiltered() && r > filter.range.top && r <= filter.range.bottom;
+            x.writeAttribute(NsTable, QStringLiteral("visibility"), filtered ? QStringLiteral("filter") : QStringLiteral("collapse"));
         }
         const QMap<int, const Cell *> rowCells = rows.value(r);
         for (int c = 0; c <= lastColumn;) {
@@ -1026,6 +1028,116 @@ void OdsWriter::writeTable(QXmlStreamWriter &x, Sheet *sheet)
     x.writeEndElement(); // table
 }
 
+void OdsWriter::writeDatabaseRanges(QXmlStreamWriter &x)
+{
+    // An AutoFilter is an anonymous database range with filter buttons.
+    bool open = false;
+    for (int i = 0; i < m_workbook->sheetCount(); ++i) {
+        Sheet *sheet = m_workbook->sheet(i);
+        const AutoFilter &filter = sheet->autoFilter();
+        if (!filter.isValid()) {
+            continue;
+        }
+        if (!open) {
+            x.writeStartElement(NsTable, QStringLiteral("database-ranges"));
+            open = true;
+        }
+        QString name = sheet->name();
+        if (name.contains(u'\'') || name.contains(u' ') || name.contains(u'.') || name.contains(u':')) {
+            name = u'\'' + name.replace(u'\'', QLatin1String("''")) + u'\'';
+        }
+        const CellRange &r = filter.range;
+        x.writeStartElement(NsTable, QStringLiteral("database-range"));
+        x.writeAttribute(NsTable, QStringLiteral("name"), QStringLiteral("__Anonymous_Sheet_DB__%1").arg(i));
+        x.writeAttribute(NsTable,
+                         QStringLiteral("target-range-address"),
+                         QStringLiteral("%1.%2:%1.%3").arg(name, CellPosition(r.top, r.left).toString(), CellPosition(r.bottom, r.right).toString()));
+        x.writeAttribute(NsTable, QStringLiteral("display-filter-buttons"), QStringLiteral("true"));
+
+        const auto writeCriterion = [&](int field, const FilterCriterion &criterion) {
+            static const char *const operators[] = {"=", "!=", ">", ">=", "<", "<="};
+            x.writeEmptyElement(NsTable, QStringLiteral("filter-condition"));
+            x.writeAttribute(NsTable, QStringLiteral("field-number"), QString::number(field));
+            if (criterion.value.trimmed().isEmpty()) {
+                x.writeAttribute(NsTable, QStringLiteral("value"), QString());
+                x.writeAttribute(NsTable,
+                                 QStringLiteral("operator"),
+                                 criterion.op == FilterCriterion::Operator::NotEqual ? QStringLiteral("!empty") : QStringLiteral("empty"));
+                return;
+            }
+            bool numeric = false;
+            criterion.value.toDouble(&numeric);
+            x.writeAttribute(NsTable, QStringLiteral("value"), criterion.value);
+            x.writeAttribute(NsTable, QStringLiteral("operator"), QLatin1String(operators[int(criterion.op)]));
+            if (numeric) {
+                x.writeAttribute(NsTable, QStringLiteral("data-type"), QStringLiteral("number"));
+            }
+        };
+        const auto writeColumn = [&](int field, const FilterColumn &column, bool insideAnd) {
+            if (column.type == FilterColumn::Type::Custom) {
+                // Two conditions joined by And blend into the enclosing And.
+                const bool group = column.criteria.size() > 1 && !(column.matchAll && insideAnd);
+                if (group) {
+                    x.writeStartElement(NsTable, column.matchAll ? QStringLiteral("filter-and") : QStringLiteral("filter-or"));
+                }
+                for (const FilterCriterion &criterion : column.criteria) {
+                    writeCriterion(field, criterion);
+                }
+                if (group) {
+                    x.writeEndElement();
+                }
+                return;
+            }
+            // The ticked values; ticked years, months and days become the dates they stand for.
+            QStringList values = column.values;
+            if (!column.dateGroups.isEmpty()) {
+                FilterColumn dates;
+                dates.dateGroups = column.dateGroups;
+                QSet<QString> seen(values.cbegin(), values.cend());
+                const int bottom = std::min(r.bottom, sheet->usedRange().bottom);
+                for (int row = r.top + 1; row <= bottom; ++row) {
+                    const QString text = m_workbook->displayText(sheet, row, r.left + field);
+                    if (!seen.contains(text) && dates.matches(m_workbook->cellValue(sheet, row, r.left + field), text, m_workbook->date1904())) {
+                        seen.insert(text);
+                        values.append(text);
+                    }
+                }
+            }
+            if (column.blanks) {
+                values.append(QString());
+            }
+            x.writeStartElement(NsTable, QStringLiteral("filter-condition"));
+            x.writeAttribute(NsTable, QStringLiteral("field-number"), QString::number(field));
+            x.writeAttribute(NsTable, QStringLiteral("value"), values.value(0));
+            x.writeAttribute(NsTable, QStringLiteral("operator"), QStringLiteral("="));
+            for (const QString &value : std::as_const(values)) {
+                x.writeEmptyElement(NsTable, QStringLiteral("filter-set-item"));
+                x.writeAttribute(NsTable, QStringLiteral("value"), value);
+            }
+            x.writeEndElement();
+        };
+        if (filter.isFiltered()) {
+            x.writeStartElement(NsTable, QStringLiteral("filter"));
+            const bool several = filter.columns.size() > 1
+                || (filter.columns.first().type == FilterColumn::Type::Custom && filter.columns.first().matchAll && filter.columns.first().criteria.size() > 1);
+            if (several) {
+                x.writeStartElement(NsTable, QStringLiteral("filter-and"));
+            }
+            for (auto it = filter.columns.cbegin(); it != filter.columns.cend(); ++it) {
+                writeColumn(it.key(), it.value(), several);
+            }
+            if (several) {
+                x.writeEndElement();
+            }
+            x.writeEndElement(); // filter
+        }
+        x.writeEndElement(); // database-range
+    }
+    if (open) {
+        x.writeEndElement();
+    }
+}
+
 QByteArray OdsWriter::content()
 {
     QByteArray data;
@@ -1052,6 +1164,7 @@ QByteArray OdsWriter::content()
     for (int i = 0; i < m_workbook->sheetCount(); ++i) {
         writeTable(x, m_workbook->sheet(i));
     }
+    writeDatabaseRanges(x);
     x.writeEndElement(); // spreadsheet
     x.writeEndElement(); // body
     x.writeEndElement(); // document-content

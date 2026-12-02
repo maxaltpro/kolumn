@@ -576,7 +576,8 @@ void OdsReader::readTable(QXmlStreamReader &xml)
             rowDefaultStyle = attribute(xml, u"default-cell-style-name");
             column = 0;
             const QString style = attribute(xml, u"style-name");
-            const bool collapsed = attribute(xml, u"visibility") == u"collapse";
+            const QString visibility = attribute(xml, u"visibility");
+            const bool collapsed = visibility == u"collapse" || visibility == u"filter";
             if (rowRepeat < LargeRepeat) {
                 const auto height = m_rowHeights.constFind(style);
                 const bool custom = !m_rowOptimal.value(style, true);
@@ -721,6 +722,161 @@ void OdsReader::readTable(QXmlStreamReader &xml)
     }
 }
 
+void OdsReader::readDatabaseRange(QXmlStreamReader &xml)
+{
+    // "Sheet1.A1:Sheet1.D10", "$'My Sheet'.$A$1:.$D$10"
+    QString address = attribute(xml, u"target-range-address").remove(u'$');
+    const bool buttons = attribute(xml, u"display-filter-buttons") == u"true";
+    QString sheetName;
+    if (address.startsWith(u'\'')) {
+        int i = 1;
+        for (; i < address.size(); ++i) {
+            if (address.at(i) == u'\'') {
+                if (i + 1 < address.size() && address.at(i + 1) == u'\'') {
+                    sheetName += u'\'';
+                    ++i;
+                    continue;
+                }
+                break;
+            }
+            sheetName += address.at(i);
+        }
+        address = address.mid(i + 2);
+    } else {
+        const int dot = address.indexOf(u'.');
+        sheetName = address.left(dot);
+        address = address.mid(dot + 1);
+    }
+    const int colon = address.indexOf(u':');
+    const int lastDot = address.lastIndexOf(u'.');
+    const CellPosition first = CellPosition::fromString(colon < 0 ? address : address.left(colon));
+    const CellPosition last = colon < 0 ? first : CellPosition::fromString(address.mid(std::max(lastDot, colon) + 1));
+    Sheet *sheet = m_workbook->sheetByName(sheetName);
+
+    // The filter: one condition, or conditions joined by And, where a column's alternatives sit in an Or.
+    struct Condition {
+        int field = 0;
+        QString op;
+        QString value;
+        QStringList items;
+        bool hasItems = false;
+        int orGroup = -1;
+    };
+    QList<Condition> conditions;
+    bool unsupported = false;
+    bool topLevelOr = false;
+    int depth = 0;
+    int orGroup = -1;
+    int orGroups = 0;
+    while (!xml.atEnd()) {
+        xml.readNext();
+        if (xml.isEndElement()) {
+            if (xml.name() == u"database-range") {
+                break;
+            }
+            if (xml.name() == u"filter-or") {
+                orGroup = -1;
+                --depth;
+            } else if (xml.name() == u"filter-and") {
+                --depth;
+            }
+            continue;
+        }
+        if (!xml.isStartElement()) {
+            continue;
+        }
+        const QStringView e = xml.name();
+        if (e == u"filter-and") {
+            ++depth;
+        } else if (e == u"filter-or") {
+            topLevelOr |= depth == 0;
+            orGroup = orGroups++;
+            ++depth;
+        } else if (e == u"filter-condition") {
+            Condition c;
+            c.field = attribute(xml, u"field-number").toInt();
+            c.op = attribute(xml, u"operator");
+            c.value = attribute(xml, u"value");
+            c.orGroup = orGroup;
+            conditions.append(c);
+        } else if (e == u"filter-set-item" && !conditions.isEmpty()) {
+            conditions.last().hasItems = true;
+            conditions.last().items.append(attribute(xml, u"value"));
+        }
+    }
+    if (!sheet || !first.isValid() || !last.isValid() || !buttons || sheet->autoFilter().isValid()) {
+        return; // a plain database range, not an AutoFilter
+    }
+    AutoFilter filter;
+    filter.range = CellRange(first.row, first.column, last.row, last.column);
+
+    QHash<int, int> fieldOfGroup;
+    for (const Condition &c : std::as_const(conditions)) {
+        if (c.field < 0 || c.field >= filter.range.columnCount()) {
+            unsupported = true;
+            continue;
+        }
+        // An Or across different columns can't be shown as column filters.
+        if (c.orGroup >= 0) {
+            if (fieldOfGroup.value(c.orGroup, c.field) != c.field) {
+                unsupported = true;
+                continue;
+            }
+            fieldOfGroup.insert(c.orGroup, c.field);
+        }
+        if (c.hasItems) {
+            FilterColumn column;
+            for (const QString &item : c.items) {
+                if (item.isEmpty()) {
+                    column.blanks = true;
+                } else {
+                    column.values.append(item);
+                }
+            }
+            filter.columns.insert(c.field, column);
+            continue;
+        }
+        FilterCriterion criterion;
+        const bool negated = c.op.startsWith(u'!');
+        const QString op = negated && c.op != u"!=" ? c.op.mid(1) : c.op;
+        using Op = FilterCriterion::Operator;
+        if (op == u"=" || op == u"!=") {
+            criterion.op = op == u"=" ? Op::Equal : Op::NotEqual;
+            criterion.value = c.value;
+        } else if (op == u">" || op == u">=" || op == u"<" || op == u"<=") {
+            criterion.op = op == u">" ? Op::GreaterThan : op == u">=" ? Op::GreaterThanOrEqual : op == u"<" ? Op::LessThan : Op::LessThanOrEqual;
+            criterion.value = c.value;
+        } else if (op == u"empty" || op == u"begins" || op == u"ends" || op == u"contains") {
+            criterion.op = negated ? Op::NotEqual : Op::Equal;
+            criterion.value = op == u"empty" ? QString()
+                : op == u"begins"            ? QString(c.value + u'*')
+                : op == u"ends"              ? QString(u'*' + c.value)
+                                             : QString(u'*' + c.value + u'*');
+        } else {
+            unsupported = true; // regular expressions, top and bottom values, colors
+            continue;
+        }
+        FilterColumn &column = filter.columns[c.field];
+        if (column.type != FilterColumn::Type::Custom) {
+            column = FilterColumn();
+            column.type = FilterColumn::Type::Custom;
+            column.matchAll = c.orGroup < 0;
+        }
+        if (column.criteria.size() < 2) {
+            column.criteria.append(criterion);
+        } else {
+            unsupported = true;
+        }
+    }
+    if (topLevelOr && fieldOfGroup.size() != 1) {
+        unsupported = true;
+    }
+    if (unsupported) {
+        m_result.warnings.append(i18n("Some filters of the sheet \"%1\" are not supported yet. The rows they hide stay hidden.", sheet->name()));
+    }
+    sheet->setAutoFilter(filter);
+}
+
 void OdsReader::readContent()
 {
     QXmlStreamReader xml(readPart(QStringLiteral("content.xml")));
@@ -739,6 +895,8 @@ void OdsReader::readContent()
             m_workbook->setDate1904(date.startsWith(QLatin1String("1904")));
         } else if (e == u"table") {
             readTable(xml);
+        } else if (e == u"database-range") {
+            readDatabaseRange(xml);
         }
     }
     if (xml.hasError()) {

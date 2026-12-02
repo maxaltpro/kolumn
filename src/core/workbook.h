@@ -170,7 +170,38 @@ public:
     void setRowsHidden(Sheet *sheet, const QList<int> &rows, bool hidden);
     void mergeCells(Sheet *sheet, const CellRange &range, bool center);
     void unmergeCells(Sheet *sheet, const CellRange &range);
+    /// One level of a sort: a sheet column and its direction.
+    struct SortKey {
+        int column;
+        bool ascending = true;
+    };
+    /// Sorts the rows of @p range by @p keys, most significant first. Hidden rows stay
+    /// where they are, as in Microsoft Excel.
+    void sortRange(Sheet *sheet, const CellRange &range, const QList<SortKey> &keys, bool hasHeader);
     void sortRange(Sheet *sheet, const CellRange &range, int keyColumn, bool ascending, bool hasHeader);
+
+    /// What a column mostly holds, for naming its sort orders and filters.
+    enum class ColumnKind {
+        Text,
+        Number,
+        Date,
+    };
+    ColumnKind columnKind(Sheet *sheet, const CellRange &cells);
+
+    // AutoFilter
+    /// The text a cell shows (its value in its number format).
+    QString displayText(Sheet *sheet, int row, int column);
+    /// Puts an AutoFilter on @p range (its first row holds the headers); an invalid
+    /// range removes the filter and shows all its rows again.
+    void setAutoFilter(Sheet *sheet, const CellRange &range);
+    /// Sets the filter of sheet column @p column (nullptr clears it) and hides the rows that don't match.
+    void setFilterColumn(Sheet *sheet, int column, const FilterColumn *filter);
+    /// Clears the filters of all columns; the drop-down buttons stay.
+    void clearFilters(Sheet *sheet);
+    /// Filters again, for data that changed since.
+    void reapplyFilter(Sheet *sheet);
+    /// The number of data rows of the sheet's filter, and how many of them are shown.
+    QPair<int, int> filterRecordCounts(Sheet *sheet) const;
 
     Sheet *insertSheet(int index, const QString &name = QString());
     void removeSheet(Sheet *sheet);
@@ -194,6 +225,7 @@ Q_SIGNALS:
     void recalculated();
 
 private:
+    void applyFilterRaw(Sheet *sheet);
     /// Performs @p operation on the whole document as one snapshot-based undo step.
     void structuralChange(const QString &actionText, const std::function<void()> &operation);
     void adjustFormulas(const std::function<QString(const QString &formula, const Sheet *formulaSheet)> &adjust);

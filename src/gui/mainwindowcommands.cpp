@@ -15,11 +15,14 @@
 #include "core/numberformat.h"
 #include "core/search.h"
 #include "core/workbook.h"
+#include "dialogs/customfilterdialog.h"
 #include "dialogs/findreplacedialog.h"
 #include "dialogs/formatcellsdialog.h"
 #include "dialogs/insertfunctiondialog.h"
 #include "dialogs/pastespecialdialog.h"
+#include "dialogs/sortdialog.h"
 #include "document.h"
+#include "filterpopup.h"
 #include "formulabar.h"
 #include "sheetmodel.h"
 #include "sheettabbar.h"
@@ -923,56 +926,158 @@ void MainWindow::mergeCells(int mode)
     }
 }
 
+CellRange MainWindow::sortRange(bool *hasHeader) const
+{
+    const CellPosition active = activeCell();
+    // Inside a filter, sorting is about the filter's rows; its first row holds the headers.
+    const AutoFilter &filter = m_sheet->autoFilter();
+    if (filter.isValid() && filter.range.contains(active) && m_view->activeRange().isSingleCell()) {
+        *hasHeader = true;
+        return CellRange(filter.range.top, filter.range.left, std::min(filter.range.bottom, m_sheet->usedRange().bottom), filter.range.right);
+    }
+    CellRange r = m_view->activeRange();
+    if (r.isSingleCell()) {
+        // The block of data around the active cell.
+        r = m_sheet->currentRegion(active);
+        if (!r.isValid()) {
+            return {};
+        }
+    }
+    // Header detection: the first row is text while the column below holds numbers, or the first row is bold.
+    const int column = std::clamp(active.column, r.left, r.right);
+    const Cell *first = m_sheet->cell(r.top, column);
+    const Cell *second = m_sheet->cell(r.top + 1, column);
+    *hasHeader = first && first->value.isText() && ((second && !second->value.isText()) || m_document->workbook()->format(first->styleId).bold);
+    return r;
+}
+
 void MainWindow::sortSelection(bool ascending)
 {
     m_view->commitEditing();
-    CellRange r = m_view->activeRange();
-    if (r.isSingleCell()) {
-        // Expand to the current region around the active cell.
-        const CellRange used = m_sheet->usedRange();
-        if (!used.isValid()) {
-            return;
-        }
-        r = used;
+    bool header = false;
+    const CellRange r = sortRange(&header);
+    if (!r.isValid()) {
+        return;
     }
-    // Header detection: first row is text while the key column below holds numbers or the first row is bold.
-    const Cell *first = m_sheet->cell(r.top, activeCell().column);
-    const Cell *second = m_sheet->cell(r.top + 1, activeCell().column);
-    const bool header = first && first->value.isText() && ((second && !second->value.isText()) || m_document->workbook()->format(first->styleId).bold);
     m_document->workbook()->sortRange(m_sheet, r, std::clamp(activeCell().column, r.left, r.right), ascending, header);
 }
 
 void MainWindow::customSort()
 {
-    CellRange r = m_view->activeRange();
-    if (r.isSingleCell()) {
-        r = m_sheet->usedRange();
-    }
+    m_view->commitEditing();
+    bool header = false;
+    const CellRange r = sortRange(&header);
     if (!r.isValid()) {
         return;
     }
-    QDialog dialog(this);
-    dialog.setWindowTitle(i18nc("@title:window", "Sort"));
-    auto *form = new QFormLayout(&dialog);
-    auto *header = new QCheckBox(i18nc("@option:check", "My data has headers"), &dialog);
-    header->setChecked(true);
-    form->addRow(header);
-    auto *column = new QComboBox(&dialog);
-    for (int c = r.left; c <= r.right; ++c) {
-        const Cell *cell = m_sheet->cell(r.top, c);
-        const QString label = cell && cell->value.isText() ? cell->value.asText() : i18nc("@item column name", "Column %1", CellReference::columnName(c));
-        column->addItem(label, c);
-    }
-    form->addRow(i18nc("@label:listbox", "Sort by:"), column);
-    auto *order = new QComboBox(&dialog);
-    order->addItems({i18nc("@item sort order", "Smallest to Largest (A to Z)"), i18nc("@item sort order", "Largest to Smallest (Z to A)")});
-    form->addRow(i18nc("@label:listbox", "Order:"), order);
-    auto *buttons = new QDialogButtonBox(QDialogButtonBox::Ok | QDialogButtonBox::Cancel, &dialog);
-    connect(buttons, &QDialogButtonBox::accepted, &dialog, &QDialog::accept);
-    connect(buttons, &QDialogButtonBox::rejected, &dialog, &QDialog::reject);
-    form->addRow(buttons);
+    SortDialog dialog(m_document->workbook(), m_sheet, r, header, activeCell().column, this);
     if (dialog.exec() == QDialog::Accepted) {
-        m_document->workbook()->sortRange(m_sheet, r, column->currentData().toInt(), order->currentIndex() == 0, header->isChecked());
+        m_document->workbook()->sortRange(m_sheet, r, dialog.keys(), dialog.hasHeader());
+    }
+}
+
+void MainWindow::toggleFilter()
+{
+    m_view->commitEditing();
+    Workbook *workbook = m_document->workbook();
+    if (m_sheet->autoFilter().isValid()) {
+        workbook->setAutoFilter(m_sheet, CellRange());
+        updateActionsForCell();
+        return;
+    }
+    // The selection, or the block of data around the active cell.
+    CellRange r = m_view->activeRange();
+    if (r.isSingleCell()) {
+        r = m_sheet->currentRegion(activeCell());
+    } else {
+        r = r.intersected(m_sheet->usedRange());
+    }
+    if (!r.isValid()) {
+        updateActionsForCell(); // untick the action again
+        KMessageBox::information(this, i18nc("@info", "There is no data to filter here. Select a cell inside your data and try again."));
+        return;
+    }
+    workbook->setAutoFilter(m_sheet, r);
+}
+
+void MainWindow::showFilterResult()
+{
+    if (!m_sheet->autoFilter().isFiltered()) {
+        return;
+    }
+    const QPair<int, int> counts = m_document->workbook()->filterRecordCounts(m_sheet);
+    m_statusBar->setModeText(i18ncp("@info:status rows shown by a filter", "%2 of %1 record found", "%2 of %1 records found", counts.first, counts.second));
+}
+
+void MainWindow::showFilterMenu(int column, const QRect &cell)
+{
+    Workbook *workbook = m_document->workbook();
+    Sheet *sheet = m_sheet;
+    auto *popup = new FilterPopup(workbook, sheet, column, this);
+    connect(popup, &FilterPopup::sortRequested, this, [this, workbook, sheet, column](bool ascending) {
+        const CellRange &range = sheet->autoFilter().range;
+        workbook->sortRange(sheet, CellRange(range.top, range.left, std::min(range.bottom, sheet->usedRange().bottom), range.right), column, ascending, true);
+    });
+    connect(popup, &FilterPopup::clearRequested, this, [this, workbook, sheet, column] {
+        workbook->setFilterColumn(sheet, column, nullptr);
+        m_statusBar->setModeText(i18nc("@info:status cell mode", "Ready"));
+    });
+    connect(popup, &FilterPopup::filterChosen, this, [this, workbook, sheet, column](const FilterColumn &filter) {
+        workbook->setFilterColumn(sheet, column, &filter);
+        showFilterResult();
+    });
+    connect(popup, &FilterPopup::customRequested, this, [this, column](int first, int second, bool matchAll) {
+        customFilter(column, first, second, matchAll);
+    });
+    popup->popup(cell);
+}
+
+void MainWindow::customFilter(int column, int first, int second, bool matchAll)
+{
+    Workbook *workbook = m_document->workbook();
+    const AutoFilter &filter = m_sheet->autoFilter();
+    if (!filter.isValid()) {
+        return;
+    }
+    QString name = workbook->displayText(m_sheet, filter.range.top, column);
+    if (name.isEmpty()) {
+        name = i18nc("@item a sheet column", "Column %1", CellReference::columnName(column));
+    }
+    // The column's values, for the value boxes, and its number format, for dates.
+    QStringList values;
+    QSet<QString> seen;
+    QString numberFormat;
+    const int bottom = std::min(filter.range.bottom, m_sheet->usedRange().bottom);
+    for (int r = filter.range.top + 1; r <= bottom && values.size() < 1000; ++r) {
+        const QString text = workbook->displayText(m_sheet, r, column);
+        if (text.isEmpty()) {
+            continue;
+        }
+        if (numberFormat.isEmpty()) {
+            numberFormat = workbook->format(m_sheet->cell(r, column)->styleId).numberFormat;
+        }
+        if (!seen.contains(text.toCaseFolded())) {
+            seen.insert(text.toCaseFolded());
+            values.append(text);
+        }
+    }
+    CustomFilterDialog dialog(name, values, numberFormat, workbook->date1904(), this);
+    const FilterColumn *current = filter.columnFilter(column);
+    using C = CustomFilterDialog::Comparison;
+    if (C(first) != C::None) {
+        dialog.setComparisons(C(first), C(second), matchAll);
+    } else if (current && current->type == FilterColumn::Type::Custom) {
+        dialog.setFilter(*current);
+    }
+    if (dialog.exec() != QDialog::Accepted) {
+        return;
+    }
+    const FilterColumn chosen = dialog.filter();
+    if (chosen.criteria.isEmpty()) {
+        workbook->setFilterColumn(m_sheet, column, nullptr);
+    } else {
+        workbook->setFilterColumn(m_sheet, column, &chosen);
+        showFilterResult();
     }
 }
 

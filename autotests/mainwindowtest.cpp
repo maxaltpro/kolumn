@@ -7,7 +7,9 @@
 #include "core/workbook.h"
 #include "gui/backstage.h"
 #include "gui/dialogs/settingsdialog.h"
+#include "gui/dialogs/sortdialog.h"
 #include "gui/document.h"
+#include "gui/filterpopup.h"
 #include "gui/frozenview.h"
 #include "gui/ribbon/ribbon.h"
 #include "gui/sheettabbar.h"
@@ -28,6 +30,7 @@
 #include <QAbstractButton>
 #include <QApplication>
 #include <QBuffer>
+#include <QComboBox>
 #include <QFile>
 
 #include <QHeaderView>
@@ -909,6 +912,118 @@ private Q_SLOTS:
         QCOMPARE(overlays.first()->verticalHeader()->width(), narrow);
         action("freeze_panes")->trigger(); // unfreeze
         QTRY_COMPARE(m_view->findChildren<FrozenView *>().size(), 0);
+    }
+
+    void filterDropDown()
+    {
+        // Data ▸ Filter puts drop-down buttons on the header row of the data around the active cell.
+        auto *window = new MainWindow;
+        window->newDocument();
+        window->resize(1000, 600);
+        window->show();
+        QVERIFY(QTest::qWaitForWindowExposed(window));
+        auto *view = window->findChild<SheetView *>();
+        Workbook *wb = window->document()->workbook();
+        Sheet *s = wb->sheet(0);
+        const QStringList rows[] = {{QStringLiteral("Name"), QStringLiteral("Units")},
+                                    {QStringLiteral("b"), QStringLiteral("2")},
+                                    {QStringLiteral("a"), QStringLiteral("30")},
+                                    {QStringLiteral("B"), QStringLiteral("4")}};
+        for (int r = 0; r < 4; ++r) {
+            for (int c = 0; c < 2; ++c) {
+                wb->setCellInput(s, r, c, rows[r].at(c));
+            }
+        }
+        QAction *filter = window->actionCollection()->action(QStringLiteral("filter"));
+        QAction *clear = window->actionCollection()->action(QStringLiteral("filter_clear"));
+        view->setCurrentCell({1, 0});
+        filter->trigger();
+        QCOMPARE(s->autoFilter().range, CellRange(0, 0, 3, 1));
+        QVERIFY(filter->isChecked());
+        QVERIFY(!clear->isEnabled());
+
+        // The button sits at the header cell's bottom right; clicking it opens the drop-down
+        // without moving the selection.
+        const auto buttonPos = [](QAbstractItemView *v, int column) {
+            return v->visualRect(v->model()->index(0, column)).bottomRight() - QPoint(4, 4);
+        };
+        QVERIFY(view->filterButtonAt(view, buttonPos(view, 0)).isValid());
+        QVERIFY(!view->filterButtonAt(view, view->visualRect(view->model()->index(0, 0)).topLeft() + QPoint(3, 3)).isValid());
+        QVERIFY(!view->filterButtonAt(view, buttonPos(view, 2)).isValid()); // outside the filter
+        QTest::mouseClick(view->viewport(), Qt::LeftButton, {}, buttonPos(view, 0));
+        QPointer<FilterPopup> popup = window->findChild<FilterPopup *>();
+        QVERIFY(popup);
+        QTRY_VERIFY(popup->isVisible());
+        QCOMPARE(view->currentCell(), CellPosition(1, 0));
+        // One entry per value, whatever its case.
+        QCOMPARE(popup->listedValues(), (QStringList{QStringLiteral("a"), QStringLiteral("b")}));
+        QVERIFY(!popup->chosenFilter()); // everything ticked: no filter
+        popup->setCheckedValues({QStringLiteral("b")});
+        QTest::keyClick(popup, Qt::Key_Return);
+        QTRY_VERIFY(!popup);
+        QVERIFY(s->autoFilter().columnFilter(0));
+        QVERIFY(!view->isRowHidden(1));
+        QVERIFY(view->isRowHidden(2));
+        QVERIFY(!view->isRowHidden(3));
+        QVERIFY(clear->isEnabled());
+
+        // The other column now lists only the values of the rows still shown; Alt+Down opens it.
+        view->setCurrentCell({0, 1});
+        QTest::keyClick(view, Qt::Key_Down, Qt::AltModifier);
+        popup = window->findChild<FilterPopup *>();
+        QVERIFY(popup);
+        QCOMPARE(popup->listedValues(), (QStringList{QStringLiteral("2"), QStringLiteral("4")}));
+        QCOMPARE(view->currentCell(), CellPosition(0, 1));
+        QTest::keyClick(popup, Qt::Key_Escape);
+        QTRY_VERIFY(!popup);
+
+        // With the header row frozen, its buttons work in the frozen pane too.
+        window->actionCollection()->action(QStringLiteral("freeze_top_row"))->trigger();
+        auto *frozen = view->findChild<FrozenView *>();
+        QVERIFY(frozen);
+        QTest::mouseClick(frozen->viewport(), Qt::LeftButton, {}, buttonPos(frozen, 1));
+        popup = window->findChild<FilterPopup *>();
+        QVERIFY(popup);
+        popup->close();
+        QTRY_VERIFY(!popup);
+
+        clear->trigger();
+        QVERIFY(!view->isRowHidden(2));
+        QVERIFY(s->autoFilter().isValid());
+        filter->trigger(); // off again
+        QVERIFY(!s->autoFilter().isValid());
+        QVERIFY(!filter->isChecked());
+        QVERIFY(!view->filterButtonAt(view, buttonPos(view, 0)).isValid());
+
+        wb->undoStack()->setClean();
+        delete window;
+    }
+
+    void sortDialogLevels()
+    {
+        Workbook wb;
+        wb.initializeEmpty();
+        Sheet *s = wb.sheet(0);
+        wb.setCellInput(s, 0, 0, QStringLiteral("Name"));
+        wb.setCellInput(s, 0, 1, QStringLiteral("Units"));
+        wb.setCellInput(s, 1, 0, QStringLiteral("a"));
+        wb.setCellInput(s, 1, 1, QStringLiteral("3"));
+        SortDialog dialog(&wb, s, CellRange(0, 0, 1, 1), true, 1);
+        QCOMPARE(dialog.keys().size(), 1);
+        QCOMPARE(dialog.keys().first().column, 1);
+        QVERIFY(dialog.hasHeader());
+        // Columns are named by their headers, orders by what the column holds.
+        const QList<QComboBox *> combos = dialog.findChildren<QComboBox *>();
+        QCOMPARE(combos.size(), 3);
+        QCOMPARE(combos.at(0)->currentText(), QStringLiteral("Units"));
+        QCOMPARE(combos.at(2)->currentText(), i18nc("@item:inlistbox sort order", "Smallest to Largest"));
+        for (auto *button : dialog.findChildren<QPushButton *>()) {
+            if (button->text() == i18nc("@action:button", "&Add Level")) {
+                button->click();
+            }
+        }
+        QCOMPARE(dialog.keys().size(), 2);
+        QCOMPARE(dialog.keys().last().column, 0); // the column not sorted by yet
     }
 
     void cleanupTestCase()

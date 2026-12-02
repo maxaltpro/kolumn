@@ -124,6 +124,11 @@ public:
      */
     static void decorateSelectAllButton(QTableView *view);
 
+    /// The filter header cell whose drop-down button is at @p pos of @p view's viewport, or an invalid index.
+    QModelIndex filterButtonAt(const QAbstractItemView *view, const QPoint &pos) const;
+    /// Handles a click on a filter drop-down button in @p view (the grid or a frozen pane); true if it was one.
+    bool filterButtonPress(QAbstractItemView *view, QMouseEvent *event);
+
 Q_SIGNALS:
     void currentCellChanged(const CellPosition &pos);
     void selectionRangesChanged();
@@ -134,6 +139,8 @@ Q_SIGNALS:
     void fillSelectionRequested(const QString &text);
     void autoFillRequested(const CellRange &source, const CellRange &target);
     void sheetSwitchRequested(int delta);
+    /// The drop-down of the filter header at (@p row, @p column) was opened; @p cell is its rectangle on screen.
+    void filterMenuRequested(int row, int column, const QRect &cell);
     void columnWidthsChanged(const QList<int> &columns, double widthPoints);
     void rowHeightsChanged(const QList<int> &rows, double heightPoints);
     void autoFitColumnsRequested(const QList<int> &columns);

@@ -37,6 +37,7 @@ private:
     void writeCellStyle(QXmlStreamWriter &xml, const QString &name, const CellFormat &format) const;
     void writeNumberStyle(QXmlStreamWriter &xml, const QString &name, const QString &code) const;
     void writeTable(QXmlStreamWriter &xml, Sheet *sheet);
+    void writeDatabaseRanges(QXmlStreamWriter &xml);
     void writeCell(QXmlStreamWriter &xml, Sheet *sheet, int row, int column, int repeat, const CellRange &merge);
 
     QString columnStyleName(double width);

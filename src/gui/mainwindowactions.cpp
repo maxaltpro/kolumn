@@ -676,6 +676,39 @@ void MainWindow::setupActions()
     addAction(QStringLiteral("sort_custom"), i18nc("@action", "Custom &Sort…"), QStringLiteral("view-sort"), {}, [this] {
         customSort();
     });
+    {
+        auto *filter = new KToggleAction(themeIcon(QStringLiteral("view-filter")), i18nc("@action", "&Filter"), this);
+        filter->setToolTip(i18nc("@info:tooltip", "Filter (Ctrl+Shift+L): turn filtering on or off for the selected cells"));
+        m_actions->addAction(QStringLiteral("filter"), filter);
+        m_actions->setDefaultShortcut(filter, QKeySequence(Qt::CTRL | Qt::SHIFT | Qt::Key_L));
+        connect(filter, &QAction::triggered, this, [this] {
+            toggleFilter();
+        });
+        m_sheetToggles.insert(filter, [](Sheet *s) {
+            return s->autoFilter().isValid();
+        });
+    }
+    addAction(
+        QStringLiteral("filter_clear"),
+        i18nc("@action clear the filter", "&Clear"),
+        QStringLiteral("edit-clear"),
+        {},
+        [this] {
+            m_view->commitEditing();
+            m_document->workbook()->clearFilters(m_sheet);
+        },
+        i18nc("@info:tooltip", "Clear the filter and show all rows"));
+    addAction(
+        QStringLiteral("filter_reapply"),
+        i18nc("@action filter again", "Reappl&y"),
+        QStringLiteral("view-refresh"),
+        {},
+        [this] {
+            m_view->commitEditing();
+            m_document->workbook()->reapplyFilter(m_sheet);
+            showFilterResult();
+        },
+        i18nc("@info:tooltip", "Filter again, so that changed cells are taken into account"));
     addAction(QStringLiteral("remove_duplicates"), i18nc("@action", "Remove Duplicates"), QStringLiteral("edit-clear-list"), {}, [this] {
         removeDuplicates();
     });
@@ -1311,10 +1344,17 @@ void MainWindow::setupRibbon()
             small(clearAction, true, menuOf({QStringLiteral("edit_clear_all"), QStringLiteral("edit_clear_formats"), QStringLiteral("edit_clear_contents")})),
             2,
             0);
-        editing->addWidget(
-            small(sortAction, true, menuOf({QStringLiteral("sort_ascending"), QStringLiteral("sort_descending"), QString(), QStringLiteral("sort_custom")})),
-            0,
-            1);
+        editing->addWidget(small(sortAction,
+                                 true,
+                                 menuOf({QStringLiteral("sort_ascending"),
+                                         QStringLiteral("sort_descending"),
+                                         QStringLiteral("sort_custom"),
+                                         QString(),
+                                         QStringLiteral("filter"),
+                                         QStringLiteral("filter_clear"),
+                                         QStringLiteral("filter_reapply")})),
+                           0,
+                           1);
         editing->addWidget(small(findAction, true, menuOf({QStringLiteral("edit_find"), QStringLiteral("edit_replace"), QStringLiteral("edit_goto")})), 1, 1);
     }
 
@@ -1411,6 +1451,8 @@ void MainWindow::setupRibbon()
         RibbonGroup *sort = page->addGroup(i18nc("@title:group ribbon", "Sort && Filter"));
         sort->addSmallColumn({action(QStringLiteral("sort_ascending")), action(QStringLiteral("sort_descending"))});
         large(sort, action(QStringLiteral("sort_custom")));
+        large(sort, action(QStringLiteral("filter")));
+        sort->addSmallColumn({action(QStringLiteral("filter_clear")), action(QStringLiteral("filter_reapply"))});
         RibbonGroup *tools = page->addGroup(i18nc("@title:group ribbon", "Data Tools"));
         large(tools, action(QStringLiteral("remove_duplicates")));
     }

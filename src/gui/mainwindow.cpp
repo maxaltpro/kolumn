@@ -282,6 +282,9 @@ MainWindow::MainWindow(QWidget *parent)
         updateActionsForCell();
         updateFormulaBar();
     });
+    connect(m_view, &SheetView::filterMenuRequested, this, [this](int, int column, const QRect &cell) {
+        showFilterMenu(column, cell);
+    });
     connect(m_view, &SheetView::selectionRangesChanged, this, [this] {
         updateStatusStatistics();
         const CellRange r = m_view->activeRange();
@@ -640,6 +643,9 @@ void MainWindow::updateActionsForCell()
         const bool frozen = m_sheet->frozenRows() > 0 || m_sheet->frozenColumns() > 0;
         freeze->setText(frozen ? i18nc("@action", "Unfreeze Panes") : i18nc("@action", "Freeze Panes"));
     }
+    const bool filtered = m_sheet->autoFilter().isFiltered();
+    action(QStringLiteral("filter_clear"))->setEnabled(filtered);
+    action(QStringLiteral("filter_reapply"))->setEnabled(filtered);
     for (auto it = m_sheetToggles.cbegin(); it != m_sheetToggles.cend(); ++it) {
         const QSignalBlocker blocker(it.key());
         it.key()->setChecked(it.value()(m_sheet));

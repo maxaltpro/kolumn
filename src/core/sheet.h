@@ -6,6 +6,7 @@
 #ifndef SHEET_H
 #define SHEET_H
 
+#include "autofilter.h"
 #include "cell.h"
 #include "cellreference.h"
 
@@ -46,6 +47,7 @@ struct SheetData {
     double defaultColumnWidth = 48.0; ///< points (≈ 8.43 characters, Microsoft Excel's default)
     double defaultRowHeight = 15.0; ///< points
     QList<CellRange> merges;
+    AutoFilter autoFilter; ///< invalid range: the sheet has no filter
     QColor tabColor;
     bool hidden = false;
     bool showGridlines = true;
@@ -180,6 +182,22 @@ public:
     bool removeMergesIn(const CellRange &range);
     /// Returns the merged range covering the position, or an invalid range.
     CellRange mergeAt(int row, int column) const;
+
+    // AutoFilter (raw; the Workbook hides the rows that don't match)
+    const AutoFilter &autoFilter() const
+    {
+        return m_data.autoFilter;
+    }
+    void setAutoFilter(const AutoFilter &filter)
+    {
+        m_data.autoFilter = filter;
+    }
+
+    /**
+     * The block of cells around @p pos that is bounded by empty rows and columns
+     * (Microsoft Excel's "current region"); invalid if @p pos and its neighbours are empty.
+     */
+    CellRange currentRegion(const CellPosition &pos) const;
 
     // Structure (raw; the Workbook adjusts formulas)
     void insertRows(int at, int count);

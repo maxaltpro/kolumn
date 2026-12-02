@@ -278,6 +278,33 @@ QByteArray XlsxWriter::workbookPart() const
         x.writeAttribute(NsRel, QStringLiteral("id"), QStringLiteral("rId%1").arg(i + 1));
     }
     x.writeEndElement(); // sheets
+    // Microsoft Excel keeps each sheet's AutoFilter range as a hidden name as well.
+    bool hasNames = false;
+    for (int i = 0; i < m_workbook->sheetCount(); ++i) {
+        const Sheet *sheet = m_workbook->sheet(i);
+        const AutoFilter &filter = sheet->autoFilter();
+        if (!filter.isValid()) {
+            continue;
+        }
+        if (!hasNames) {
+            x.writeStartElement(QStringLiteral("definedNames"));
+            hasNames = true;
+        }
+        x.writeStartElement(QStringLiteral("definedName"));
+        x.writeAttribute(QStringLiteral("name"), QStringLiteral("_xlnm._FilterDatabase"));
+        x.writeAttribute(QStringLiteral("localSheetId"), QString::number(i));
+        x.writeAttribute(QStringLiteral("hidden"), QStringLiteral("1"));
+        const CellRange &r = filter.range;
+        x.writeCharacters(QStringLiteral("%1!$%2$%3:$%4$%5")
+                              .arg(CellReference::quoteSheetName(sheet->name()), CellReference::columnName(r.left))
+                              .arg(r.top + 1)
+                              .arg(CellReference::columnName(r.right))
+                              .arg(r.bottom + 1));
+        x.writeEndElement();
+    }
+    if (hasNames) {
+        x.writeEndElement(); // definedNames
+    }
     x.writeEmptyElement(QStringLiteral("calcPr"));
     x.writeAttribute(QStringLiteral("calcId"), QStringLiteral("191029"));
     x.writeAttribute(QStringLiteral("fullCalcOnLoad"), QStringLiteral("1"));
@@ -797,6 +824,59 @@ QByteArray XlsxWriter::sheetPart(Sheet *sheet)
         x.writeEndElement(); // row
     }
     x.writeEndElement(); // sheetData
+
+    const AutoFilter &filter = sheet->autoFilter();
+    if (filter.isValid()) {
+        x.writeStartElement(QStringLiteral("autoFilter"));
+        x.writeAttribute(QStringLiteral("ref"), filter.range.toString());
+        for (auto it = filter.columns.cbegin(); it != filter.columns.cend(); ++it) {
+            const FilterColumn &column = it.value();
+            x.writeStartElement(QStringLiteral("filterColumn"));
+            x.writeAttribute(QStringLiteral("colId"), QString::number(it.key()));
+            if (column.type == FilterColumn::Type::Custom) {
+                x.writeStartElement(QStringLiteral("customFilters"));
+                if (column.matchAll && column.criteria.size() > 1) {
+                    x.writeAttribute(QStringLiteral("and"), QStringLiteral("1"));
+                }
+                for (const FilterCriterion &criterion : column.criteria) {
+                    static const char *const names[] = {nullptr, "notEqual", "greaterThan", "greaterThanOrEqual", "lessThan", "lessThanOrEqual"};
+                    x.writeEmptyElement(QStringLiteral("customFilter"));
+                    if (const char *name = names[int(criterion.op)]) { // "equal" is the default
+                        x.writeAttribute(QStringLiteral("operator"), QLatin1String(name));
+                    }
+                    // A single space stands for blank cells.
+                    x.writeAttribute(QStringLiteral("val"), criterion.value.isEmpty() ? QStringLiteral(" ") : criterion.value);
+                }
+                x.writeEndElement();
+            } else {
+                x.writeStartElement(QStringLiteral("filters"));
+                if (column.blanks) {
+                    x.writeAttribute(QStringLiteral("blank"), QStringLiteral("1"));
+                }
+                for (const QString &value : column.values) {
+                    x.writeEmptyElement(QStringLiteral("filter"));
+                    x.writeAttribute(QStringLiteral("val"), value);
+                }
+                for (const FilterDateGroup &g : column.dateGroups) {
+                    x.writeEmptyElement(QStringLiteral("dateGroupItem"));
+                    x.writeAttribute(QStringLiteral("year"), QString::number(g.year));
+                    if (g.grouping != FilterDateGroup::Grouping::Year) {
+                        x.writeAttribute(QStringLiteral("month"), QString::number(g.month));
+                    }
+                    if (g.grouping == FilterDateGroup::Grouping::Day) {
+                        x.writeAttribute(QStringLiteral("day"), QString::number(g.day));
+                    }
+                    x.writeAttribute(QStringLiteral("dateTimeGrouping"),
+                                     g.grouping == FilterDateGroup::Grouping::Year        ? QStringLiteral("year")
+                                         : g.grouping == FilterDateGroup::Grouping::Month ? QStringLiteral("month")
+                                                                                          : QStringLiteral("day"));
+                }
+                x.writeEndElement();
+            }
+            x.writeEndElement(); // filterColumn
+        }
+        x.writeEndElement(); // autoFilter
+    }
 
     if (!sheet->merges().isEmpty()) {
         x.writeStartElement(QStringLiteral("mergeCells"));

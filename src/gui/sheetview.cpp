@@ -890,6 +890,19 @@ void SheetView::keyPressEvent(QKeyEvent *event)
     case Qt::Key_Backspace:
         startEditing(true);
         return;
+    case Qt::Key_Down:
+        // Alt+Down on a filter header opens its drop-down, as in Microsoft Excel.
+        if (mods == Qt::AltModifier && sheet() && sheet()->autoFilter().isValid()) {
+            const CellRange &range = sheet()->autoFilter().range;
+            const QModelIndex current = currentIndex();
+            if (current.row() == range.top && current.column() >= range.left && current.column() <= range.right) {
+                QAbstractItemView *view = overlayFor(current) ? static_cast<QAbstractItemView *>(overlayFor(current)) : this;
+                const QRect cell = view->visualRect(current);
+                Q_EMIT filterMenuRequested(current.row(), current.column(), QRect(view->viewport()->mapToGlobal(cell.topLeft()), cell.size()));
+                return;
+            }
+        }
+        break;
     case Qt::Key_Return:
     case Qt::Key_Enter:
         moveAfterCommit((mods & Qt::ShiftModifier) ? CellEditor::Move::Up : CellEditor::Move::Down);
@@ -1169,8 +1182,40 @@ void SheetView::setCopyRange(const CellRange &range)
     viewport()->update();
 }
 
+QModelIndex SheetView::filterButtonAt(const QAbstractItemView *view, const QPoint &pos) const
+{
+    const Sheet *s = sheet();
+    if (!s || !s->autoFilter().isValid()) {
+        return {};
+    }
+    const QModelIndex index = view->indexAt(pos);
+    const CellRange &range = s->autoFilter().range;
+    if (!index.isValid() || index.row() != range.top || index.column() < range.left || index.column() > range.right) {
+        return {};
+    }
+    return m_delegate->filterButtonRect(view->visualRect(index)).contains(pos) ? index : QModelIndex();
+}
+
+bool SheetView::filterButtonPress(QAbstractItemView *view, QMouseEvent *event)
+{
+    if (event->button() != Qt::LeftButton || m_mode == Mode::Point) {
+        return false;
+    }
+    const QModelIndex index = filterButtonAt(view, event->position().toPoint());
+    if (!index.isValid()) {
+        return false;
+    }
+    commitEditing();
+    const QRect cell = view->visualRect(index);
+    Q_EMIT filterMenuRequested(index.row(), index.column(), QRect(view->viewport()->mapToGlobal(cell.topLeft()), cell.size()));
+    return true;
+}
+
 void SheetView::mousePressEvent(QMouseEvent *event)
 {
+    if (filterButtonPress(this, event)) {
+        return;
+    }
     const QModelIndex index = indexAt(event->position().toPoint());
 
     // Point mode: clicking a cell inserts its reference into the formula.
