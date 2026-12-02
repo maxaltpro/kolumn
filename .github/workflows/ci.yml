@@ -1,0 +1,89 @@
+# SPDX-FileCopyrightText: 2026 Maxim Altoukhov <dev@maxalt.pro>
+# SPDX-License-Identifier: CC0-1.0
+
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Fedora's virtual provides, so the list doesn't depend on package names.
+  DEPENDENCIES: >-
+    cmake ninja-build gcc-c++ git
+    cmake(ECM)
+    cmake(Qt6Core) cmake(Qt6Gui) cmake(Qt6Widgets) cmake(Qt6PrintSupport) cmake(Qt6Test) cmake(Qt6Svg)
+    cmake(KF6Archive) cmake(KF6ColorScheme) cmake(KF6Config) cmake(KF6ConfigWidgets)
+    cmake(KF6CoreAddons) cmake(KF6Crash) cmake(KF6DBusAddons) cmake(KF6GuiAddons)
+    cmake(KF6I18n) cmake(KF6IconThemes) cmake(KF6KIO) cmake(KF6Notifications)
+    cmake(KF6StatusNotifierItem) cmake(KF6WidgetsAddons) cmake(KF6XmlGui)
+    cmake(KF6DocTools) cmake(KF6Sonnet)
+    pkgconfig(zlib)
+    /usr/share/color-schemes/BreezeLight.colors
+    google-noto-sans-fonts
+
+jobs:
+  test:
+    name: Build and test
+    runs-on: ubuntu-24.04
+    container: fedora:44
+    steps:
+      - name: Install dependencies
+        run: dnf -y --setopt=optional_metadata_types=filelists install $DEPENDENCIES
+      - uses: actions/checkout@v5
+      - name: Configure
+        run: cmake -B build -G Ninja -DCMAKE_BUILD_TYPE=Debug
+      - name: Build
+        run: cmake --build build
+      - name: Test
+        run: |
+          ulimit -c 0
+          ctest --test-dir build --output-on-failure
+
+  sanitizers:
+    name: AddressSanitizer and UndefinedBehaviorSanitizer
+    runs-on: ubuntu-24.04
+    container:
+      image: fedora:44
+      options: --cap-add=SYS_PTRACE # LeakSanitizer stops threads with ptrace
+    steps:
+      - name: Install dependencies
+        run: dnf -y --setopt=optional_metadata_types=filelists install $DEPENDENCIES libasan libubsan
+      - uses: actions/checkout@v5
+      - name: Configure
+        run: >-
+          cmake -B build-asan -G Ninja -DCMAKE_BUILD_TYPE=Debug
+          -DECM_ENABLE_SANITIZERS='address;undefined'
+          -DCMAKE_CXX_FLAGS='-fno-omit-frame-pointer -fno-sanitize-recover=undefined'
+      - name: Build
+        run: cmake --build build-asan
+      - name: Test
+        run: |
+          ulimit -c 0
+          LSAN_OPTIONS=suppressions=$PWD/autotests/lsan.supp \
+            ctest --test-dir build-asan --output-on-failure
+
+  checks:
+    name: Formatting, licensing and metadata
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v5
+      - name: Install tools
+        run: sudo apt-get update && sudo apt-get install -y clang-format-18 appstream desktop-file-utils
+      - name: Formatting
+        run: git ls-files 'src/*.cpp' 'src/*.h' 'autotests/*.cpp' 'autotests/*.h' | xargs clang-format-18 --dry-run --Werror
+      - name: Licensing (REUSE)
+        uses: fsfe/reuse-action@v5
+      - name: AppStream metadata
+        run: appstreamcli validate --no-net --explain src/pro.maxalt.kolumn.metainfo.xml
+      - name: Desktop file
+        run: desktop-file-validate src/pro.maxalt.kolumn.desktop

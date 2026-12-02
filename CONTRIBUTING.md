@@ -62,6 +62,10 @@ LSAN_OPTIONS=suppressions=$PWD/autotests/lsan.supp \
 `verify_asan_link_order=0` is needed where the desktop preloads a library (as
 KDE neon does); the suppressions cover fontconfig's caches.
 
+GitHub Actions runs the tests, the sanitizer build and the formatting, REUSE,
+AppStream and desktop file checks on every push and pull request
+(`.github/workflows/ci.yml`).
+
 ## Project rules
 
 - **Dependencies:** Qt 6 and KDE Frameworks 6, optionally Boost. Anything else
