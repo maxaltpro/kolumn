@@ -64,9 +64,10 @@ KDE neon does); the suppressions cover fontconfig's caches.
 
 ## Project rules
 
-- **Dependencies:** Qt 6 and KDE Frameworks 6 only. No other language runtimes,
-  background services, Akonadi or Qt WebEngine. Tools used only by tests must not
-  become build or runtime dependencies.
+- **Dependencies:** Qt 6 and KDE Frameworks 6, optionally Boost. Anything else
+  only when a real Microsoft Excel feature needs it. No bloat: nothing that
+  provides nothing useful, duplicates the underlying stack or props up hacks.
+  Tools used only by tests must not become build or runtime dependencies.
 - **Colors:** the user interface takes all its colors from the active color
   scheme, including the accent color. Kolumn has no colors of its own outside
   its icon and the Malachite scheme. Document content (cell fills, fonts, tab
