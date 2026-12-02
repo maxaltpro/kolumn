@@ -32,9 +32,14 @@ KDE Frameworks 6. It looks and works like Microsoft Excel, and opens and saves
 **Cycle.** Features arrive in small sprints, each followed by a freeze for
 extensive QA, bug fixing and stability work, so that every bug can be traced to
 a small set of changes. Never add features during a freeze unless the maintainer
-asks for one. Current phase: freeze, plus a GitHub Actions pipeline running the
-unit, integration and other tests. Distribution through package managers comes
-later, once Kolumn is mature enough.
+asks for one. Current phase: the 0.2 sprint, the essential features, one at a
+time, each with tests and its own commit proposal: AutoFilter and the Sort dialog,
+CSV/TSV, conditional formatting, data validation, tables, charts, defined names,
+comments and notes, hyperlinks. The less used features wait. A GitHub Actions
+test pipeline and distribution through package managers come later.
+
+**Offline.** Kolumn is fully offline: no telemetry and no network access of its
+own, ever.
 
 ## File formats
 
