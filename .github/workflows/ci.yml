@@ -19,8 +19,7 @@ concurrency:
 env:
   # Fedora's virtual provides, so the list doesn't depend on package names.
   DEPENDENCIES: >-
-    cmake ninja-build gcc-c++ git
-    cmake(ECM)
+    cmake ninja-build gcc-c++ git extra-cmake-modules
     cmake(Qt6Core) cmake(Qt6Gui) cmake(Qt6Widgets) cmake(Qt6PrintSupport) cmake(Qt6Test) cmake(Qt6Svg)
     cmake(KF6Archive) cmake(KF6ColorScheme) cmake(KF6Config) cmake(KF6ConfigWidgets)
     cmake(KF6CoreAddons) cmake(KF6Crash) cmake(KF6DBusAddons) cmake(KF6GuiAddons)
@@ -78,9 +77,12 @@ jobs:
     steps:
       - uses: actions/checkout@v5
       - name: Install tools
-        run: sudo apt-get update && sudo apt-get install -y clang-format-18 appstream desktop-file-utils
+        run: sudo apt-get update && sudo apt-get install -y clang-format-18 appstream desktop-file-utils extra-cmake-modules
       - name: Formatting
-        run: git ls-files 'src/*.cpp' 'src/*.h' 'autotests/*.cpp' 'autotests/*.h' | xargs clang-format-18 --dry-run --Werror
+        # KDE's style file, which the build copies into the source tree.
+        run: |
+          cp /usr/share/ECM/kde-modules/clang-format.cmake .clang-format
+          git ls-files 'src/*.cpp' 'src/*.h' 'autotests/*.cpp' 'autotests/*.h' | xargs clang-format-18 --dry-run --Werror
       - name: Licensing (REUSE)
         uses: fsfe/reuse-action@v5
       - name: AppStream metadata
