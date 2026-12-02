@@ -36,6 +36,20 @@ asks for one. Current phase: freeze, plus a GitHub Actions pipeline running the
 unit, integration and other tests. Distribution through package managers comes
 later, once Kolumn is mature enough.
 
+## File formats
+
+The set of formats is frozen; don't add others.
+- **Open and save:** Office Open XML (.xlsx, .xlsm, .xltx, .xltm; macro code is
+  kept, never run), OpenDocument (.ods, .ots), delimited text (.csv, .tsv; saving
+  writes the active sheet only, as Microsoft Excel does).
+  Known gap, to fix later: saving currently drops the macro code (`vbaProject.bin`)
+  and the sheet code names that macros refer to.
+- **Open only:** .xls (Excel 97–2003, [MS-XLS]); saving goes to .xlsx.
+- **Refused:** everything else (.xlsb, pre-97 .xls, .numbers, .fods, Excel 2003 XML,
+  SYLK, DIF, Lotus, Quattro, .gsheet). Identify the format by content, not
+  extension, and say: "This is a [format] file, which Kolumn can't open. Save it as
+  .xlsx or .ods in the program that made it." Don't recommend other programs.
+
 ## Dependencies
 
 Build on Qt 6 and KDE Frameworks 6 (any of their libraries), optionally Boost.
